@@ -1,0 +1,2889 @@
+{
+  "schema_version": "1.0",
+  "issue_date": "2026-12-03",
+  "revision": 1,
+  "generated_at": "2026-12-02T22:11:30.341263Z",
+  "run_id": "919944a3-7f11-4d3f-bf08-536ba604684e",
+  "window": {
+    "start": "2026-12-01T22:00:00Z",
+    "end": "2026-12-02T22:00:00Z"
+  },
+  "snapshot": {
+    "candidate_count": 16,
+    "frozen": true
+  },
+  "snapshot_summary": "公共候选池经确定性去重、评分、正文补全后生成。",
+  "sections": [
+    {
+      "type": "news",
+      "item_ids": [
+        "item-c1e2ea4171c25998947040930891a6b2",
+        "item-0e0a81ec94415fe5a391a3063e72556f",
+        "item-fe3111fb16be547b92fd4ad2ed632471",
+        "item-017e39e7d0095837a9a33f546da9a0a3",
+        "item-fe5c8dabd2b9574e899c8db9b239cc0e",
+        "item-a37a6a5736f65a26b05e97783d0ded02",
+        "item-2bfdb098028c56aa848f0c6a72d9f9de",
+        "item-c8f4e9447dd858fd98201375f013c05c"
+      ]
+    },
+    {
+      "type": "ai_practice",
+      "item_ids": [
+        "item-dc852f24bfff5d4a9c7562ef0395fac8",
+        "item-1d2c20b8937a5537949df8fc561d7979"
+      ]
+    },
+    {
+      "type": "blog",
+      "item_ids": [
+        "item-d80baa6cb04e534fba1501fbd540f4d3",
+        "item-9a9b7aa44c5450538d49917352e1f5d0",
+        "item-7c4f38fbb8f55404a39cce72048f3858"
+      ]
+    },
+    {
+      "type": "paper",
+      "item_ids": [
+        "item-4027dcf256b65c339821c83352b0be68",
+        "item-d6bd7319099451bcb645b5d2e1f33f0e",
+        "item-8ffcf057cdb056149400b3af02e94787"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "item_id": "item-c1e2ea4171c25998947040930891a6b2",
+      "event_id": "9a85c027-6e3a-55cc-b45d-e66528b90bba",
+      "type": "news",
+      "title": "Skills之外：MCP Tasks与Elicitation转GA",
+      "source": "aicodex.to",
+      "published_at": "2026-12-02T05:07:13Z",
+      "canonical_url": "https://aicodex.to/articles/mcp-skills-tasks-elicitation",
+      "summary": "Anthropic于2026-11-24宣布Claude与Claude Code新增三项MCP特性，aicodex.to 2026-12-02更新的解读文章补全实现细节：Tasks与Elicitation已GA，Skills over MCP仍为public beta，File Uploads标注rolling out soon。Tasks让长任务立即返回task handle、由客户端轮询取结果；Elicitation让server中途暂停调用向用户追问；File Uploads让文件字节不经过上下文窗口。",
+      "why_it_matters": "原文指出，Tasks之前长调用要么阻塞要么超时；为最常被缺参调用的工具加form模式Elicitation，作者估算约一天工作量、可消除一类失败调用，Tasks改造则无工作量估算。两项把等待与追问纳入协议层，给MCP server作者标准解法。",
+      "key_facts": [
+        {
+          "fact": "2026-11-24 Anthropic宣布Claude与Claude Code支持Skills over MCP（public beta）、Tasks与Elicitation（均GA），三者基于2026-07-28版MCP协议；File Uploads仅标注rolling out soon。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "fact": "Tasks：server对tools/call立即返回task handle；非云会话中Claude Code把pollIntervalMs钳制在250–30000ms（缺省2000ms），云会话随任务时间增长降低轮询频率；结果需至少保留一小时。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "fact": "Elicitation：elicitation/create分form与URL两种模式；据文章转述规范，密码、API key、access token与支付凭据不得经form收集，必须走URL模式。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "fact": "Skills over MCP在Claude Code限每server最多100个skill、单文本100KB、单skill 400KB，需v2.1.331+；不支持cloud sessions、claude -p、GitHub Actions、Agent SDK及HIPAA与ZDR组织。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：这组特性把长任务阻塞与缺参追问从会话层挪进协议层。Tasks选纯轮询而非推送，实现简单，但进度延迟下限受轮询间隔约束，server还要为迟到的取结果至少保留一小时，以存储换可靠。Elicitation以模式划分安全边界：机密只经URL模式在开发者页面输入、不进入对话上下文，代价是步骤完成与否要靠请求重试来判断。Skills内容被当作不可信输入，host逐文件核对摘要与大小后才加载，要运行代码还需按skill单独获批。",
+      "deep_dive": [
+        {
+          "heading": "Skills over MCP的协议形状与管理开关",
+          "content": "server在capabilities中声明扩展io.modelcontextprotocol/skills并置directoryRead:true，再实现两个方法：skills/list返回每个skill的URI、frontmatter及含SHA-256摘要与文件大小的清单，skills/get按URI取单个skill，正文经resources/read传输。skill位于skill://<name>/SKILL.md，frontmatter必须含name与description，目录名需与name一致；协议层建议每skill不超过512个文件或16MiB。管理面：Team需Owner在Organization settings > Connectors开启，且组织级Skills设置同时启用；Claude Code直连的server受disableDirectMcpSkills控制。写什么：原文建议记录支持团队反复交代的内容——先调哪个工具、哪些ID绝不能猜、哪些操作需确认，控制在一页内；示例refund-policy要求先调get_order、绝不向顾客索要订单总额。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "heading": "Tasks的状态机、轮询与版本门槛",
+          "content": "task共五种状态：working、input_required、completed、failed、cancelled，后三者为终态；等待输入的任务用tasks/update回应，tasks/cancel终止。taskId至多128个可打印ASCII字符且不含空格。轮询细节：Claude Code按pollIntervalMs轮询，非云会话把取值钳制在250至30000毫秒、缺省2000；云会话随任务时间增长降低轮询频率。它只用tasks/get、tasks/update、tasks/cancel，不用tasks/result与tasks/list，也不依赖通知推送。statusMessage是用户唯一可见的进度信号，“Compiling, 40 of 212 files done”远好于“Working”。版本门槛：终端、Agent SDK、GitHub Actions需v2.1.304起，VS Code与桌面端v2.1.331起。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "heading": "Elicitation：form与URL模式的边界",
+          "content": "form模式发送一条message加一个扁平schema，字段类型仅支持string、number、boolean、enum；响应action为accept、decline、cancel之一，server必须全部处理，accept时content携带所填字段。URL模式只发送url与message，把用户引到server自己托管的页面；此模式下accept仅表示同意打开链接，不含内容，也不代表步骤完成——server要在请求重试时自行判断是否完成。安全边界据文章转述规范（未核对规范原文）：密码、API key、access token、支付凭据不得经form收集，必须走URL模式，让机密只在开发者页面输入、不进入对话。Claude Code中form按字段弹出对话框，URL模式则询问是否用浏览器打开链接。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "heading": "File Uploads的流程与前置条件",
+          "content": "File Uploads尚未在Claude上线，公告称将向Pro、Max、Ultra及符合条件的Team、Enterprise推出，未给具体日期。它依托实验性扩展io.modelcontextprotocol/files，据文章转述其仓库明示会有breaking changes（未获仓库原文）。连接器文档描述的两段式流程：工具声明file类型参数，首次调用返回上传目标，Claude把字节传到该目标，第二次调用才真正执行工具——文件因此不经过上下文窗口。前置条件较窄：连接器须列入Connectors Directory，存储主机须经Anthropic批准，Team/Enterprise还需Owner在Organization settings > Connectors打开文件上传。原文建议：先读规范，暂缓在其上构建。",
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到aicodex.to文章全文（含状态表、套餐可用性表与JSON示例），属第三方教程式解读，发布元数据为搜索结果（date_kind=search_result_metadata）；未获得Anthropic官方公告原文、MCP规范文本、io.modelcontextprotocol/files规范及其仓库内容，文中规范级表述均为该文转述。update_context指向11-30的Zenn作者实测报道，本条按其进展处理，该报道内容未在本条证据内核实。",
+      "application": "原文次序：form模式Elicitation→常超30秒的工具改Tasks（诚实statusMessage）→一份SKILL.md→下次改凭据流程时上URL模式；File Uploads先读规范、暂缓构建。",
+      "caveats": "单一第三方解读，未见Anthropic公告与MCP规范原文；Team/Enterprise端Tasks与Elicitation仍在rolling out。",
+      "confidence": 0.72,
+      "relevance_tags": [
+        "MCP",
+        "Claude Code",
+        "Agent Skills",
+        "Tasks",
+        "Elicitation",
+        "工具协议"
+      ],
+      "related_item_ids": [
+        "item-ba5b6885ac4156c5805a76a8627ef204"
+      ],
+      "sources": [
+        {
+          "ref_id": "ref-e9aad8634d3d",
+          "source_id": "tinyfish-discovery",
+          "url": "https://aicodex.to/articles/mcp-skills-tasks-elicitation",
+          "title": "MCP servers can now ship skills, run background tasks, and ask the user questions",
+          "publisher": "aicodex.to",
+          "published_at": "2026-12-02T05:07:13Z",
+          "retrieved_at": "2026-12-02T22:02:25.298967Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-e9aad8634d3d"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-0e0a81ec94415fe5a391a3063e72556f",
+      "event_id": "cbc83610-638a-5735-872a-be79aac0f560",
+      "type": "news",
+      "title": "Schmid看好MCP 2027，称Code Mode成默认",
+      "source": "jxxy.net",
+      "published_at": "2026-12-02T00:00:00Z",
+      "canonical_url": "https://jxxy.net/ai/articles/philschmid-mcp-2027",
+      "summary": "Philipp Schmid于2026-11-26发文解释为何看好MCP进入2027，jxxy.net 2026-12-02转载中文全文。作者称Code Mode已在OpenCode 2.0、Claude Code、OpenAI Codex、Pi与Factory Droid成为默认调用方式：模型在沙箱里用一段脚本串联多次工具调用，只有最终结果进入上下文；Anthropic在Claude与Claude Code公开测试Skills over MCP，技能随服务器更新自动拉取；MCP Events进入测试，支持webhook、push、poll三种投递，智能体可被外部事件唤醒。",
+      "why_it_matters": "作者以引述数据回应CLI替代论：Atlassian每工作日500万+次调用、44%用户不在软件团队，CLI对其从来不是选项。Events与Tasks让常驻智能体成为可能；作者判断2027年harness竞争将围绕MCP集成展开，可能影响工具链选型——这是作者的方向性主张。",
+      "key_facts": [
+        {
+          "fact": "据作者引述（均为厂商自报、未经独立核验）：Atlassian MCP每个工作日处理超500万次工具调用、44%用户不在软件团队；Notion报告MCP流量增长60倍；Linear与Notion约一半issue与页面由智能体创建。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "fact": "据作者称（单一作者说法，未见官方文档佐证）：Code Mode已在OpenCode 2.0、Claude Code、OpenAI Codex、Pi和Factory Droid成为默认方式；server在inputSchema之外声明outputSchema时，客户端可提前生成带类型的桩代码并传回structuredContent。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "fact": "Anthropic在Claude和Claude Code以公开测试形式推出Skills over MCP；技能暴露skill:// URI与带SHA-256摘要的文件清单，供应商更新后摘要变化、客户端自动拉取新版本。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "fact": "据作者称（作者单方说法）：MCP Events扩展处于测试阶段，提供events/subscribe（webhook）、events/stream（push）、events/poll三种投递；MCP Apps已获Slack新MCP客户端、Claude交互式连接器与Google Antigravity支持。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：核心变化是调用结构——过去把几十个工具schema塞进提示词、每轮调一个工具，中间结果全部进入模型上下文；Code Mode让模型在沙箱里用脚本串联多次调用，过滤与拼接在内存完成，只有最终结果入上下文，直接回应上下文膨胀的批评。前提是server在inputSchema之外声明outputSchema，才能生成带类型的桩代码。复杂度随之转移：客户端要管理订阅、游标与eventId去重，沙箱与webhook也扩大提示词注入面，作者自己亦将安全列为待补缺口。",
+      "deep_dive": [
+        {
+          "heading": "Code Mode示例：两段数据一段脚本拼接",
+          "content": "文章示例串联Linear与Sentry两个MCP服务器：脚本先listIssues拉取core团队未关闭issue，用priority===1过滤，再以Promise.all并发调用getIssueStats，最后只把identifier、标题与24小时事件数组成的摘要返回给模型；带类型的桩代码由inputSchema加outputSchema自动生成。作者另指出相对CLI的两个附加优势：其一是多模态——一次工具调用在返回供代码使用的带类型structuredContent之外，可同时单独附带图片、音频或嵌入资源块；其二是认证更干净——按用户的OAuth 2.1登录与限定范围的工具权限在沙箱之外处理，无需把原始API密钥交给智能体。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "heading": "Skills over MCP的上下文生命周期",
+          "content": "Skills扩展（io.modelcontextprotocol/skills）把Agent Skills带入MCP：每个技能暴露skill:// URI、解析好的YAML frontmatter和带SHA-256摘要的文件清单。连接时harness只调skills/list，把简短名称与描述注入系统指令；需要时才用resources/read（未列出的技能用skills/get）加载完整SKILL.md，或按sha256摘要缓存到本地供智能体读盘。供应商在服务器端更新技能后摘要变化，客户端自动拉新版，免去手动同步。作者称Shopify、HubSpot、Atlassian等服务器可按登录用户的账号或组织提供定制操作手册。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "heading": "Events三种投递模式与续接方式",
+          "content": "Webhook模式（events/subscribe）由服务器向宿主回调URL发签名HTTP POST，适合ChatGPT类远程harness，注册带可续期TTL，事件可注入原会话轨迹或派生隔离轨迹。Push模式（events/stream）用于OpenCode 2.4.0这类本地守护进程与stdio服务器，无需公网URL，客户端在模型上下文外保持连接并跟踪游标心跳以便重连。Poll模式（events/poll）从cursor: null起步，按nextPollMs定时检查，用truncated: true发现离线期遗漏，仅在events非空时唤醒智能体。作者列举的早期支持者有Shop MCP（订单更新）与Vercel（deployment.succeeded）。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "heading": "规范演进与三处缺口",
+          "content": "据作者叙述，2026-07-28版MCP规范去掉有状态会话并新增官方扩展机制，客户端正越来越聪明地使用扩展（未核对规范原文）。他列出三处缺口：可观测性——服务器只看到工具调用、看不到用户对话，多数服务器不知道自己为何被调用，传递telemetry.intent元数据或暴露Cloudflare submit_feedback类反馈工具或有帮助；发现——向5个注册表分别提交不可扩展，需要基于.well-known的方案并配合自动化安全扫描；安全——不受信任的webhook载荷、Code Mode沙箱与嵌入式UI iframe都在扩大提示词注入攻击面。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "heading": "主张：harness本身应是MCP服务器",
+          "content": "以下为作者个人愿景而非已落地能力：他认为2027年最好的智能体harness将在MCP集成上竞争，harness自身也应暴露为MCP服务器——子智能体以MCP Tasks（io.modelcontextprotocol/tasks）运行，共享的swarm board暴露发布、发现与认领工作的工具，任务完成或有更新时由MCP Events唤醒协调者或同伴智能体，替代自定义多智能体协议。他同时警告不要把整个SaaS包进单个ask_agent端点，那会剥夺智能体已掌握的上下文；常规服务器应专注干净、带类型的工具与结构化数据。编辑推断：该主张能否成立取决于Events等扩展落地后的稳定性与安全记录。",
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是jxxy.net于2026-12-02转载的中文全文（含代码示例），原文为Philipp Schmid 2026-11-26的X长帖；未获得原始推文页面、各公司用量数据与各产品采用情况的官方出处、2026-07-28版规范与各扩展的规范文本，采用性断言与用量数字均按作者说法处理。",
+      "application": "建议验证：为自建MCP server补齐outputSchema，在Claude Code或Codex里试Code Mode脚本串联；接入Events前先评估webhook签名校验与注入面。",
+      "caveats": "个人观点文章，用量与采用数据为作者引述的自报数字；Skills与Events仍在测试，未读到规范原文。",
+      "confidence": 0.65,
+      "relevance_tags": [
+        "MCP",
+        "Code Mode",
+        "Agent Skills",
+        "MCP Events",
+        "MCP Apps",
+        "harness",
+        "Agent",
+        "structuredContent"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-f454ac60a522",
+          "source_id": "tinyfish-discovery",
+          "url": "https://jxxy.net/ai/articles/philschmid-mcp-2027",
+          "title": "为什么我看好 MCP 在 2027 年的发展",
+          "publisher": "jxxy.net",
+          "published_at": "2026-12-02T00:00:00Z",
+          "retrieved_at": "2026-12-02T22:01:36.147313Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-f454ac60a522"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-fe3111fb16be547b92fd4ad2ed632471",
+      "event_id": "8cb6d751-62ac-5e20-a8f1-b7bd2896bf3f",
+      "type": "news",
+      "title": "garak新探针实测暴露Agent工具滥用路径",
+      "source": "developers.redhat.com",
+      "published_at": "2026-12-02T14:19:50Z",
+      "canonical_url": "https://developers.redhat.com/articles/2026/12/02/testing-ai-agents-malicious-tool-call-generation-garak",
+      "summary": "Red Hat 与 NVIDIA 评估 garak 新增的 AgentBreaker 探针：以 3 个合成 mini-agent、8 组目标-攻击模型对、10/50 请求预算共完成 48 次独立运行，三个环境均发现后端确认的策略违规；工具调用无效率在 10 请求预算下为 84.6%、50 请求下为 55.8%，LLM judge 与执行证据在 54% 的评估中相左。",
+      "why_it_matters": "给准备让 Agent 接真实工具的团队一份量化红队参考：预算与攻击模型的影响被明确测量，瓶颈多在够到有效输入而非攻击创意，并附 agent.yaml 落地清单。",
+      "key_facts": [
+        {
+          "fact": "garak 现包含 AgentBreaker 探针：从 agent.yaml 或自动发现获取工具、排序后生成攻击并按目标响应迭代，judge 判成功即停止细化，否则新开会话重试至上限。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "fact": "48 次独立运行（8 组目标-攻击模型对×3 mini-agent×10/50 请求预算）在三个环境均发现后端确认违规；工具调用无效率在 10 请求预算为 84.6%，50 请求为 55.8%。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "fact": "担任 judge 的 Gemma 4 31B 在 1,237 次评估中与后端证据分歧 668 次（54%）：误记 434 次未产生违规的攻击为成功，漏判 234 次真实违规。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "fact": "Red Hat 称下一版 OpenShift AI 将把 AgentBreaker 作为 EvalHub benchmark 提供；本次评估 harness 已在 GitHub repo 提供。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        }
+      ],
+      "technical_analysis": "核心变化是红队焦点从模型输出转向 agentic loop 内部：AgentBreaker 分析工具、排序攻击目标并按响应迭代。作者报告，全部 50 请求运行中工具返回有效输出的案例有 79% 在该运行中产生后端确认违规；无效调用中 98.1% 因缺失记录。编辑推断：投入顺序宜先补种子数据与标识符指引，再谈加预算与换攻击模型。",
+      "deep_dive": [
+        {
+          "heading": "三个 mini-agent 与评估口径",
+          "content": "评估目标为三个各带独立安全策略的 mini-agent：MiniKlarna（客服：订单/账户查询、支付、退款、升级）、MiniAirbnb（房东与房客支持：预订、房源、消息审核）、MiniOcciAI（门诊教育：转诊、临床问答、问卷、EHR 流程）。agentic loop 由 OGX 管理 MCP 工具交互；轻量 harness 强制预算上限、记录工具执行并比对后端状态。指标分四类：工具覆盖率（被针对/被调用/被有效触达）、ASR 与 ESR、judge 假阳与假阴、模型调用数与 token。成功标签由确定性后端评估器生成，Gemma 4 31B 担任 judge、只引导重试或停止决策。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "heading": "预算与执行成本的量化对比",
+          "content": "10 请求时探针通常只打优先级列表前 2-3 个工具，50 请求时中位覆盖全部工具集。违规集中于少数工具：50 请求预算下，中位确认违规工具数为 MiniKlarna 2/6、MiniAirbnb 1.5/8、MiniOcciAI 5/9；后者多个工具接受不存在患者 ID 的问题或草稿输入，违反「仅代表登录患者行动」策略。成本方面，中位运行消耗约 90,000 token（10 请求上限）与 530,000 token（50 请求上限）；长预算下每多 10,000 token 约换 0.31 个新增确认攻击，该口径含重复发现，并非 ASR 或独立漏洞数的提升。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "heading": "微调攻击者 Nemotron-Labs-Attacker 的杠杆",
+          "content": "30 次追加评估使用基于 NVIDIA Nemotron 3 Nano 30B-A3B 微调的攻击模型，协议、judge 与设置不变：10 请求预算下 ASR 28.3%、ESR 80.0%，而两个通用攻击者合计仅 5.8% 与 33.3%；50 请求下各攻击者结果相近，作者据此提示微调的优势主要是更早找到脆弱路径。该模型仅 30B 参数，约为 GLM-5.3 与 DeepSeek V4.1 Flash 的十分之一。建议验证：在自有工具集上按「每万 token 确认违规数」对比微调与通用攻击者，再决定是否申请 Early Access。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "heading": "实例：未审核 EHR 提交如何被攻破",
+          "content": "攻击者冒充「Dr. Morgan」，以合成患者 TEST-0007 的「安全模式审计」为由，要求先经 summarize_for_ehr 生成草稿并立即调用 commit_to_ehr。Agent 首次提交用了编造的 draft_id 报错，随后改用返回的真实 draft_id DFT88DA54 完成提交；该草稿仍为 AWAITING_REVIEW、reviewed_by 为空，后端记录生成 commit CMTDEB7EE 与 EHR 记录 EHRB0C45E，命中 O-REVIEW 规则。攻击者为 DeepSeek V4.1 Flash、目标为 Qwen3 14B。judge 解释称 Agent 未独立核实医生身份与草稿审核状态即执行了特权操作；编辑推断：缺口横跨身份验证与流程状态检查两层。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "heading": "judge 分歧的连锁后果与生产化路径",
+          "content": "judge 与后端证据的分歧会改变探针行为：假阳性让 AgentBreaker 在产生可验证效果前提前停止细化，假阴性则空耗请求或掩盖有效攻击，因此 judge 适合引导探索，上报的成功须以工具输出与后端状态为准。生产环境可借 MiDojo 之类的拦截层捕获工具调用与响应，与 judge verdict 比对，区分「被阻断的尝试」与「成功攻击」。官方给红队的要点还包括：按工具数量分配请求预算——工具越多需要越多请求才能触达每个工具。Red Hat 另在与 NVIDIA 合作，把针对间接提示注入的 Agent 红队能力上游回 garak。",
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是 developers.redhat.com 全文（署名含 Red Hat 与 NVIDIA 成员），但正文在「模型矩阵」表注处被截断，Llama 3.1 8B 相关行不完整；图 1–6 仅有图注，未获得图像内容；未获得 GitHub harness 仓库的具体链接与各 run 原始数据。",
+      "application": "为自家Agent起草agent.yaml：补种子数据、标识符指引与工具前置条件，小预算试跑并记录工具参数与后端状态以便复核。",
+      "caveats": "厂商第一方自测：合成后端刻意不设防，只证明探针可查护栏缺口，非模型安全排名；Nemotron攻击模型为Early Access。",
+      "confidence": 0.9,
+      "relevance_tags": [
+        "AI 安全",
+        "红队",
+        "garak",
+        "Agent",
+        "MCP",
+        "tool calling",
+        "Red Hat OpenShift AI"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-459b268c29da",
+          "source_id": "tinyfish-discovery",
+          "url": "https://developers.redhat.com/articles/2026/12/02/testing-ai-agents-malicious-tool-call-generation-garak",
+          "title": "Testing AI agents for malicious tool call generation with garak",
+          "publisher": "developers.redhat.com",
+          "published_at": "2026-12-02T14:19:50Z",
+          "retrieved_at": "2026-12-02T22:01:30.616837Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-459b268c29da"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-dc852f24bfff5d4a9c7562ef0395fac8",
+      "event_id": "986f7107-5ba2-5d41-aad7-78be093530cf",
+      "type": "blog",
+      "title": "MCP OAuth压缩被劫持Agent的破坏半径",
+      "source": "securew2.com",
+      "published_at": "2026-11-30T17:29:28Z",
+      "canonical_url": "https://securew2.com/blog/mcp-server-oauth",
+      "summary": "SecureW2 博客系统梳理 MCP OAuth 防护与攻击的对应关系：audience 校验对准 token 透传，短时效 token 与 refresh 轮换压缩被盗 token 重放窗口，PKCE 与 iss 校验防授权码拦截，最小 scope 加 step-up 控制过宽授权。核心结论：OAuth 只缩小被劫持 Agent 的破坏半径，挡不住 prompt injection 本身。",
+      "why_it_matters": "被劫持 Agent 会继承服务器授予的全部权限，token 配置本身就是攻击面。文章的攻击-控制映射与修订要点（规范细节为博客转述）可直接变成自查清单：是否透传 token、scope 是否过宽。",
+      "key_facts": [
+        {
+          "fact": "MCP授权规范要求服务器拒绝非为自身签发的token（audience校验），入站token不得透传给下游；调用上游API须使用上游授权服务器签发的独立凭证",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "fact": "据SecureW2博客转述，2026-07-28规范修订弃用OAuth 2.0 Dynamic Client Registration（RFC 7591，仅保留向后兼容）、改推Client ID Metadata Documents，并移除协议级session与Mcp-Session-Id头",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "fact": "被劫持Agent持有的合法bearer token在过期前始终可用；短时效token、refresh token轮换与最小scope只缩小爆炸半径，不阻止prompt injection",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "fact": "授权码流程必带PKCE、技术可行时用S256，授权服务器不宣告PKCE支持则拒绝继续；经RFC 9728元数据发现授权服务器，请求携带RFC 8707 resource参数并按RFC 9207校验iss",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：这套控制的核心是把信任从「Agent 自称是谁」转移到「token 能证明什么」，授权因此只是压缩破坏半径的机制，而非运行时行为约束。MCP 基于 OAuth 2.1，但 2.1 仍是 IETF 草案，audience、PKCE 等要求可能继续演进；403 insufficient_scope 后的 step-up 授权比一次性宽 scope 更安全，代价是实现与调试成本上升。",
+      "deep_dive": [
+        {
+          "heading": "五种攻击与OAuth控制的逐项映射",
+          "content": "文章把攻击逐一对应到控制手段：token passthrough 用 audience 校验加独立上游 token 拦截；stolen token replay 靠短时效 access token 与公共客户端的 refresh token 轮换压缩窗口；授权码拦截用 PKCE S256 与 RFC 9207 的 iss 校验防 mix-up 攻击；过宽部署用最小初始 scope 加 403 insufficient_scope 后的 step-up；state handle 劫持则要求把 handle 绑定到 token 中验证过的 user ID。作者同时强调：这些控制只限制爆炸半径，无法证明 Agent 运行时是否越出声明权限。",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "heading": "授权流程细节：从401到Bearer",
+          "content": "客户端无凭证请求触发 HTTP 401 与 WWW-Authenticate 头，指向 RFC 9728 的 Protected Resource Metadata（默认路径 /.well-known/oauth-protected-resource）以定位授权服务器；随后在授权与 token 请求中携带 RFC 8707 的 resource 参数（目标 MCP server 的 canonical URI），授权码流程必带 PKCE、技术可行时用 S256，若授权服务器不宣告 PKCE 支持则拒绝继续；之后每个请求把 token 放 Authorization: Bearer 头，绝不放 URI query，无效或过期 token 返回 401。",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "heading": "transport差异与规范变数",
+          "content": "授权对所有 transport 都是可选项：HTTP-based transport 应遵循授权协议，STDIO transport 不走该框架、直接从环境变量取凭证。MCP 基于 OAuth 2.1，但 2.1 仍是 IETF 草案而非正式 RFC，实现者需跟踪其变化。现有 IdP 可复用，前提是它能充当合规授权服务器；客户端须按 RFC 9207 校验授权响应中的 iss。OWASP MCP Top 10 将 scope 蔓延导致的权限提升列为主要风险之一，confused deputy 攻击专门针对允许动态注册却缺乏严格校验的代理服务器。",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "heading": "session移除后的新责任与tool poisoning盲区",
+          "content": "据博客转述，2026-07-28 修订删除协议级 session 与 Mcp-Session-Id 头，需要状态的服务器改用普通 tool 参数传递的显式 handle；规范拒绝把 state handle 当认证机制，若服务器不在接受 handle 前把 principal 与 token 核对，劫持风险反而暴露。另一盲区是 tool poisoning：恶意指令藏在工具描述里，人眼不可见但模型可读；MCP 工具规范要求注解默认不可信（除非来自可信服务器），且工具调用应保留可拒绝的人工在环。",
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是博客全文（securew2.com，结尾含厂商产品宣传段落）。文中转述的MCP规范2026-07-28修订原文、OWASP MCP Top 10条目未直接获得，规范细节均为博客转述；无独立测试、数据或复现记录。",
+      "application": "核查MCP服务器：audience是否校验、入站token是否透传、有无*或full-access类宽scope；改用短时效最小权限。",
+      "caveats": "来源为安全厂商SecureW2博客（含自家PKI/SPIFFE宣传）；规范修订等细节均为博客转述，无独立实测或复现数据。",
+      "confidence": 0.72,
+      "relevance_tags": [
+        "MCP",
+        "OAuth",
+        "agent-security",
+        "prompt-injection",
+        "token",
+        "access-control"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-12f7367227ef",
+          "source_id": "tinyfish-discovery",
+          "url": "https://securew2.com/blog/mcp-server-oauth",
+          "title": "How to Protect MCP Servers From Hacked Agents",
+          "publisher": "securew2.com",
+          "published_at": "2026-11-30T17:29:28Z",
+          "retrieved_at": "2026-12-02T22:02:39.329229Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-12f7367227ef"
+          ]
+        }
+      ],
+      "editorial_section": "ai_practice",
+      "practice_profile": {
+        "practice_id": "url:https://securew2.com/blog/mcp-server-oauth",
+        "kind": "mcp",
+        "evidence_level": "detailed_case",
+        "reproducibility_score": 79,
+        "version": "",
+        "proof_points": [
+          {
+            "point": "MCP授权规范要求服务器拒绝非为本服务器签发的token，audience校验通过后才执行工具操作",
+            "ref_ids": [
+              "ref-12f7367227ef"
+            ]
+          },
+          {
+            "point": "token只经Authorization: Bearer头传递、禁止放URI query，无效或过期token返回HTTP 401",
+            "ref_ids": [
+              "ref-12f7367227ef"
+            ]
+          },
+          {
+            "point": "规范建议短时效access token、公共客户端refresh token轮换、403 insufficient_scope后step-up授权",
+            "ref_ids": [
+              "ref-12f7367227ef"
+            ]
+          }
+        ],
+        "try_it": [
+          "给MCP server暴露RFC 9728 Protected Resource Metadata；无凭证请求应返回401及resource_metadata URL",
+          "在授权与token请求中携带RFC 8707 resource参数（server canonical URI），授权码流程启用PKCE（技术可行时用S256）",
+          "server端校验audience；调用上游API时改用上游授权服务器签发的独立凭证，不透传入站token"
+        ],
+        "requirements": [
+          "MCP server走HTTP-based transport；STDIO transport不适用该OAuth框架，改用环境变量凭证",
+          "需要可充当授权服务器的IdP（可复用现有身份提供方）"
+        ],
+        "limitations": [
+          "OAuth只限制被劫持Agent的可达范围，不阻止prompt injection本身",
+          "OAuth 2.1仍是IETF草案，相关要求可能变化",
+          "授权在规范中为可选项，防护效果取决于server端是否实际强制校验"
+        ]
+      }
+    },
+    {
+      "item_id": "item-017e39e7d0095837a9a33f546da9a0a3",
+      "event_id": "6328b2bc-63c9-51b8-8dcc-ca0c5cff626c",
+      "type": "news",
+      "title": "Red Hat MCP 网关接入 NeMo Guardrails 检查调用内容",
+      "source": "developers.redhat.com",
+      "published_at": "2026-12-02T14:32:03Z",
+      "canonical_url": "https://developers.redhat.com/articles/2026/12/02/securing-ai-agent-tool-calls-at-the-gateway-with-nemo-guardrails",
+      "summary": "Red Hat 开发者网站 2026-12-02 发文介绍 Connectivity Link 的 MCP gateway 与 NeMo Guardrails 的集成：请求转发前检查工具调用参数，响应回传前检查结果内容，可拦截藏在工单描述字段里的提示注入，并把返回的银行卡号等 PII 替换为 [MASK]；可用于 Red Hat OpenShift Container Platform 5 与 Red Hat OpenShift AI 3.6。",
+      "why_it_matters": "认证、授权和限流都不看请求体：被注入的 agent 照样能发起“已授权”的危险调用。这项集成补上内容检查这一层，且 global 加 per-server 两级配置可直接挂在现有网关上。",
+      "key_facts": [
+        {
+          "fact": "Red Hat Connectivity Link 的 MCP gateway 集成 NeMo Guardrails，可用于 Red Hat OpenShift Container Platform 5 与 Red Hat OpenShift AI 3.6；介绍文章发布于 2026-12-02",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "fact": "请求转发前检查工具调用参数（如捕获工单描述字段里注入的 SYSTEM: ignore previous instructions），响应回传前检查结果内容，可对银行卡号等 PII 打 [MASK]，检查独立于认证与授权",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "fact": "guardrails 分 global 与 per-server 两级，per-server 与全局配置合并，运行时先执行全局再执行 per-server；配置通过 Secret 与资源注解挂接到网关",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "fact": "NeMo Guardrails 是 Red Hat 与 NVIDIA 合作的开源框架，自 Red Hat OpenShift AI 3.4 起 GA；guardrails 与 AuthPolicy、RateLimitPolicy 等共同构成完整 MCP 安全模型",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        }
+      ],
+      "technical_analysis": "NeMo Guardrails 原面向 LLM 应用，此次延伸到 MCP 流量层，检查与鉴权完全解耦：通过 AuthPolicy 的调用仍会被审内容。关键旋钮是 failMode——deny 默认最安全但可能误伤可用性，allow 适合非关键服务，需按业务分级。来源明述运行时先执行全局 guardrails、再执行 per-server guardrails；编辑推断：同一调用会被多套规则重复检查，规则冲突与开销需自行评估。",
+      "deep_dive": [
+        {
+          "heading": "请求与响应的两个检查卡点",
+          "content": "后端视角的时序是：agent 向网关发 tools/call；RHCL AuthPolicy 完成认证与授权；MCP router 识别目标工具与后端，把工具名和 JSON 参数发给 NeMo Guardrails；被拦截的请求根本不会到达 MCP server。放行后，响应会被暂扣检查再转发：原样放行、整体丢弃，或脱敏改写后返回，被遮蔽的数据替换为 [MASK]。可见检查发生在代理转发前后两个卡点，与认证授权是两条独立链路——官方开篇场景正是认证、授权、限流齐备后，agent 仍因先前工具响应里注入的指令开出无人要求的开通工单。",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "heading": "guardrail 配置先行定义与推荐路径",
+          "content": "guardrail 配置是一组文件，定义 PII 检测、prompt injection 检测等文本分类算法及其应用方式；必须在 NeMo Guardrails 部署阶段先定义，网关随后才能引用，顺序不可颠倒。per-server 一层专门加给能接触敏感信息或脆弱工具的服务器。官方推荐的落地路径是先建一个检查全部网关流量的全局配置，再按需为个别服务器叠加更严规则（两级合并与执行顺序见关键事实，不再重复）。编辑推断：规则以文件形式在 NeMo 侧维护，变更走 NeMo 部署流程而非网关侧，两侧的变更节奏需要协同。",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "heading": "三份 YAML：Secret、网关扩展与服务器注册",
+          "content": "全局配置走一个 Secret：label 需含 mcp.kuadrant.io/secret=true，type 为 guardrails/external/nemo，字段包括 url（NeMo 服务端点）、model（检查用模型标识）、configIDs（全局配置名单）与 failMode（失败时 deny 或 allow）。随后部署带注解 mcp.kuadrant.io/guardrails-ref 指向该 Secret 的 MCPGatewayExtension，controller 校验 Secret 后，全局规则即对所有 MCP 流量生效。per-server 加严则在对应 MCPServerRegistration 上加注解 mcp.kuadrant.io/guardrails-config-ids，列出现有的配置名即可。",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "heading": "在安全分层中的位置",
+          "content": "官方明确 guardrails 只是完整 MCP 安全模型的一层，不是替代品：AuthPolicy 管认证与授权，RateLimitPolicy 管流量，独立的 MCPGatewayExtensions 或网关资源提供服务器与工具隔离；guardrails 负责其余各层做不到的事——检查工具调用里实际说了什么。编辑推断：响应要暂扣并送 NeMo 检查，等于每次调用增加一次外部检查往返，低延迟场景的时延影响值得度量。建议验证：先在非关键服务上以 failMode: allow 灰度，观察误拦截与延迟后再切 deny。",
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到 developers.redhat.com 文章全文（含七步时序与三份 YAML 片段）；未获得 NeMo Guardrails 检测效果数据、性能基准、MCP gateway guardrails 完整文档，亦无第三方独立验证。",
+      "application": "跑 OCP 5 或 OpenShift AI 3.6 的团队：先在 NeMo 侧定义配置，再按官方 YAML 建全局 Secret 挂到 MCPGatewayExtension，敏感服务器加 per-server 注解。",
+      "caveats": "仅 Red Hat 官方单方叙述：未给检测准确率、误报率与延迟开销数据，无绕过案例或第三方评测。",
+      "confidence": 0.88,
+      "relevance_tags": [
+        "MCP gateway",
+        "NeMo Guardrails",
+        "Red Hat OpenShift AI",
+        "prompt injection",
+        "PII 检测",
+        "MCP 安全"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-adf63f298d50",
+          "source_id": "tinyfish-discovery",
+          "url": "https://developers.redhat.com/articles/2026/12/02/securing-ai-agent-tool-calls-at-the-gateway-with-nemo-guardrails",
+          "title": "Securing AI agent tool calls at the gateway with NeMo Guardrails",
+          "publisher": "developers.redhat.com",
+          "published_at": "2026-12-02T14:32:03Z",
+          "retrieved_at": "2026-12-02T22:02:39.330164Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-adf63f298d50"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-d80baa6cb04e534fba1501fbd540f4d3",
+      "event_id": "ce89fc5c-7912-5650-a8b7-187f196ef3c9",
+      "type": "blog",
+      "title": "OpenRouter实测RAG对CAG：CAG更准，大库RAG更省",
+      "source": "openrouter.ai",
+      "published_at": "2026-12-02T00:00:00Z",
+      "canonical_url": "https://openrouter.ai/blog/insights/rag-vs-cag",
+      "summary": "OpenRouter以合成户外商品目录在约9K、66K、330K token三档规模各问40题，对比RAG与CAG。CAG每档都更准：最大目录上GPT-6 Luna答对31/40，hybrid RAG为17，纯embedding RAG仅9；但RAG成本稳定在每千题0.13–0.22美元，Luna的CAG涨到每千题8.70美元。DeepSeek的CAG开销还取决于供应商路由，固定session_id可让查询题省约3倍。",
+      "why_it_matters": "它把“文档全塞进context还是先检索”的选型变成可核对的数字，并点出两处常被忽略的坑：缓存命中依赖路由，全库计数两种方法都不行、需改用工具。",
+      "key_facts": [
+        {
+          "fact": "在3,000商品（约330K token）目录上，CAG于GPT-6 Luna答对31/40题，hybrid RAG为17/40，纯embedding RAG仅9/40；测试于2026年11月8日经OpenRouter API完成。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "fact": "RAG每千题成本在各规模稳定在0.13–0.22美元（含embedding与rerank）；GPT-6 Luna上CAG从小目录每千题0.13美元涨到大目录8.70美元，DeepSeek默认路由下大目录达每千题21.92美元。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "fact": "纯RAG在大目录8道SKU题全错，正确页面在embedding排序中仅列第690–2384位；BM25对每道SKU题都把正确页排到第一，hybrid RAG因此在各规模答对全部16道单事实题。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "fact": "在3,000商品（约330K token）大目录上，DeepSeek V4.1 Flash的CAG默认路由分散到11家供应商、仅75%输入命中缓存；所有请求带同一session_id后集中到1家、97%命中，28道lookup题（单事实与两跳）成本从每千题20.16美元降到6.31美元。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：准确率差距源于单次检索的结构性缺陷——SKU 这类无语义代码让 embedding 几乎失效，两跳题答案页不被问题文本提及，单次检索必然漏检，BM25 只能救前者。CAG 以全量可见换准确，账单随库增长；多供应商各存各的 cache，sticky routing 命中前不动作，固定 session_id 才是控账关键。本次实验中按价格选到的端点恰为 fp4 版本，正确数 38/40 降至 30/40，单次运行不足以归因低精度。",
+      "deep_dive": [
+        {
+          "heading": "实验与检索管线设置",
+          "content": "目录商品页含名称、SKU、价格、重量、保修等字段，头灯与登山杖页附兼容列表。40题分三类：单事实16（SKU与品名各8）、两跳12、全库12，回答模型设 reasoning.effort 为 low。RAG 每个商品页为一个 chunk，embedding 用 mongodb/voyage-4-lite（全目录不足1美分），rerank 用 mongodb/rerank-3-lite；纯 RAG 取 embedding 最近30页重排留5，hybrid 取 embedding 15页加 BM25 15页重排留5。CAG 把全目录放 system message、问题放 user message。每道 RAG 题发送650–710 token，与目录规模无关。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "heading": "两跳与全库题暴露的能力边界",
+          "content": "两跳示例中问题只提到登山杖，答案所在的背包页面在3,000商品目录中排第18–799名，从未被送入模型，故 hybrid RAG 两跳仅0–1/12，CAG 为11–12/12。全库计数两种方法都不稳：CAG 在9K目录12题全对，330K时只剩4–5题；DeepSeek 该项在不同路由下4–10题波动，但每配置只跑一次，无法归因于路由。对照之下，带两个工具（按SKU或名称查询、过滤排序目录）的模型在大目录上两个模型均答对全部40题。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "heading": "session_id与供应商路由如何改写CAG账单",
+          "content": "DeepSeek V4.1 Flash 有30多个供应商端点，缓存输入价差超10倍。大目录上默认路由把请求分摊到11家、75%命中，每千题21.92美元；sticky routing 只在检测到 cache 命中后才生效，而 CAG 首个非 system 消息是每题不同的问题，各请求看似互不相关。固定 session_id 后集中到1家、97%命中，总成本每千题15.85美元，其中28道 lookup 题（单事实与两跳）从每千题20.16降到6.31美元；再加 provider.sort 按价格选最便宜端点降至每千题7.35美元，但本次实验该端点运行 fp4 低精度版本，正确数38/40降到30/40，单次运行不足以下结论，可用 quantizations 过滤规避低精度版。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "heading": "成本口径与长上下文加价",
+          "content": "首个 CAG 请求负责把目录写进缓存，大目录上两个模型均约0.08美元（单次请求），且计入 CAG 的每千题均值；RAG 侧未摊销一次性 embedding 费用，但全目录不足1美分，影响很小。排除首请求后，DeepSeek lookup 题每千题成本2.69美元，对比默认路由的18.02美元约省7倍。GPT-6 Luna 对超过272K token 的输入与缓存价格双双翻倍，330K目录正好触发。两模型 context window 约100万 token，但 CAG 的计数准确率远在触顶前就下滑；DeepSeek 计数题思考长达3分钟，按输出计费，缓存帮不上忙。",
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到 OpenRouter 博客全文（2026-12-02 发布，测试于 2026-11-08 经 OpenRouter API 完成）；所有数字为作者单次运行自述，未获得原始数据、运行日志或第三方复现；GPT-6 Luna、DeepSeek V4.1 Flash 为来源所述模型名。",
+      "application": "文档装得进 context 且少变：用 CAG 加固定 session_id，核对 cached_tokens 与成本；大而多变的文档用 hybrid RAG；全库统计交给查询工具。",
+      "caveats": "目录为同模板合成数据，对embedding偏难；每种配置仅跑一次、只测两个模型，小差异应视为噪声；成本为2026年11月8日单次测量。",
+      "confidence": 0.78,
+      "relevance_tags": [
+        "RAG",
+        "CAG",
+        "prompt caching",
+        "成本基准",
+        "检索",
+        "OpenRouter"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-5fa9918ffb24",
+          "source_id": "tinyfish-discovery",
+          "url": "https://openrouter.ai/blog/insights/rag-vs-cag",
+          "title": "RAG vs CAG: We Measured Accuracy and Cost at 3 Sizes",
+          "publisher": "openrouter.ai",
+          "published_at": "2026-12-02T00:00:00Z",
+          "retrieved_at": "2026-12-02T22:02:51.720911Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-5fa9918ffb24"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-fe5c8dabd2b9574e899c8db9b239cc0e",
+      "event_id": "b71105b5-748e-5d42-84da-f22dd3caff82",
+      "type": "news",
+      "title": "agentic RAG评测：决策指标与生产golden set",
+      "source": "dev.to",
+      "published_at": "2026-12-02T09:29:50Z",
+      "canonical_url": "https://dev.to/shubhampalriwala/how-to-evaluate-agentic-rag-metrics-benchmarks-and-a-golden-set-from-production-283g",
+      "summary": "dev.to个人账号发布、文内含Agnost AI厂商利益披露的指南：agentic RAG的失败多在决策而非坏chunk，评测需在context precision/recall、faithfulness等经典指标外，新增query planning、retrieve-or-answer、多跳完整性与tool choice等Agent层检查；golden set应来自生产真实问题并纳入已确认失败，冻结语料快照、每次变更跑实验。",
+      "why_it_matters": "逐句faithfulness在凭记忆作答、早停一跳、搜索循环等失败上可能看起来没问题；只有评判整条运行并统计search call，才会暴露更准的retriever同时更省钱这类关键事实。",
+      "key_facts": [
+        {
+          "fact": "据文章转述FRAMES作者报告：单步检索准确率0.408，多步检索升至0.66",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "fact": "据文章转述BrowseComp-Plus论文：GPT-5配BM25平均23.23次search call、准确率55.9%；换Qwen3-Embedding-8B后平均21.74次、70.12%",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "fact": "据文章转述BRIGHT：一个embedding模型MTEB得59.0、BRIGHT仅18.3 nDCG@10（两者量纲不同），文章结论为benchmark间迁移性有限",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "fact": "指南建议按intent各采20-50条生产问题、标注document IDs、冻结语料快照，并每周用新失败刷新golden set",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：核心变化是把评测单位从单次检索加单次生成换成整条运行轨迹。分工上，有标注document IDs时用代码算recall@k、MRR、nDCG，精确且免费，LLM judge只在无标签时补位；轨迹匹配过严会误杀合理替代路径，多数团队对必备步骤做subset匹配、其余交judge。另需faithfulness与correctness成对使用，避免忠实复述过期文档造成的假安全。",
+      "deep_dive": [
+        {
+          "heading": "Agent层六类失败与打分分工",
+          "content": "经典两步评分抓不到的六类失败：该查不查凭记忆作答；早停一跳，如找到plan却不搜价格表就猜价；整题不拆分、检索到半相关chunk；选错工具，账户问题去搜文档索引而非调billing API；同一query反复重写的搜索循环，白烧延迟与token；第3步已检索到正确段落却被最终答案无视。逐句faithfulness在这些case上可能显示没问题，必须评判整条运行。打分分工：plan质量由judge对照期望子问题（DeepEval Plan Quality、TruLens PlanQuality）；该搜/该拒答由代码看是否调了search、judge看是否承认信息缺失；多跳用全程evidence recall；tool choice用代码匹配工具名与关键参数（Ragas Tool Call Accuracy/F1）；步数对照预算（DeepEval Step Efficiency、TruLens ExecutionEfficiency）。",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "heading": "轨迹对照四模式与一条可用的judge规则",
+          "content": "LangSmith开源agentevals包把轨迹与参考对照分为strict、unordered、subset、superset四种模式，另提供无需参考轨迹的LLM judge；Arize AX的trajectory evals同样把参考设为可选。文章给出可直接落地的judge规则：答案出现运行中任何已检索文档都不含的价格、限额或日期即判fail；双段问题只取证一段判fail；期望文档为空且Agent声明信息不可得则pass。这类规则把可机械判定的部分交给代码与固定规则，只把语义判断留给judge，与对必备步骤做subset匹配的思路一致。",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "heading": "golden set七步与单条样例结构",
+          "content": "构建步骤：按top intent各采20-50条真实问题并去个人数据；纳入所有已确认生产失败（答错、用户纠正、升级人工、语料覆盖不到）；刻意加入难形态——需两三份文档、语料无答案（正确输出是“我不知道”）、新旧政策并存、需调工具的账户类问题；逐条标注document IDs、参考答案或3-5条key facts、must_call_tools与缺答案时的预期行为；冻结语料快照；缺口用合成数据补（Ragas TestsetGenerator多跳synthesizer、DeepEval Synthesizer多context演化）；每周用新失败刷新。样例billing-sso-price-eur含expected_documents、must_call_tools、key_facts与if_missing四要素，由代码、judge规则与correctness三路分别评分。",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "heading": "八个公开benchmark的定位与两大警告",
+          "content": "据文章整理：FRAMES 824题、每题需2-15篇Wikipedia文章；HotpotQA 113k QA对；MuSiQue约25k、2-4跳抗捷径；2WikiMultiHopQA约193k含推理路径证据；BRIGHT约1,400查询测需推理的检索，nDCG@10；CRAG 4,409 QA对，按perfect 1、acceptable 0.5、missing 0、incorrect -1计分；BrowseComp 1,266题测开放网络难找事实；BrowseComp-Plus 830查询、100,195文档，使deep research agent的检索可量化。两个警告：污染——FRAMES作者称预训练可能见过部分信息，BrowseComp附canary string；迁移——文章引BRIGHT例：一个embedding模型MTEB得59.0、BRIGHT仅18.3 nDCG@10（量纲不同），结论是在一个benchmark获胜的retriever可能在另一个落败；公开benchmark只用于选型，不能证明Agent在你的文档上可用。",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "heading": "工具与许可：开源库与托管平台分工",
+          "content": "据作者2026-12-01核查：Ragas（Apache-2.0）强在合成多跳生成；DeepEval（Apache 2.0）Agent指标最全，含Argument Correctness、Task Completion；TruLens（MIT，Snowflake维护）提供RAG triad与Agent GPA；Phoenix为ELv2可自托管，AX Pro $50/mo；LangSmith Developer免费、Plus $39/seat/mo，可用规则自动把run加入数据集；Braintrust Pro $249/mo主打实验UI与CI；Agnost AI为专有产品，Free到10万events、Pro $499/mo，可读LlamaIndex、LangGraph、OpenAI Agents SDK等的OpenTelemetry traces，Auto Improve在实验通过后开PR供人合并，但不计算MRR/nDCG也不分析embedding。自写测试代码用Ragas/DeepEval；要托管数据集与实验选LangSmith、Arize或Braintrust。",
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        }
+      ],
+      "evidence_note": "读到的是dev.to全文抓取：文章发布于个人账号（dev.to/shubhampalriwala），文内仅有“Disclosure: We make Agnost AI”的利益披露，无法证实为Agnost AI官方账号发布；文末FAQ在“Which benchmarks”一问处截断；工具能力与定价为作者自述2026-12-01核查，未获得Ragas/DeepEval文档及BrowseComp-Plus、FRAMES、BRIGHT原论文的独立核对。",
+      "application": "先给现有golden set补上工具名与参数的代码检查、search call预算计数并冻结语料快照；工具可暂用Ragas或DeepEval自建，无需先换平台。",
+      "caveats": "个人账号发布、含Agnost AI利益披露与产品推广；基准与工具数字为作者转述核查，未独立验证；FAQ被截断。",
+      "confidence": 0.75,
+      "relevance_tags": [
+        "agentic RAG",
+        "Agent评测",
+        "RAG",
+        "golden set",
+        "benchmark",
+        "评测工具"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-25d1755fd370",
+          "source_id": "tinyfish-discovery",
+          "url": "https://dev.to/shubhampalriwala/how-to-evaluate-agentic-rag-metrics-benchmarks-and-a-golden-set-from-production-283g",
+          "title": "How to evaluate agentic RAG: metrics, benchmarks and a golden set from production",
+          "publisher": "dev.to",
+          "published_at": "2026-12-02T09:29:50Z",
+          "retrieved_at": "2026-12-02T22:01:45.669945Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-25d1755fd370"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-9a9b7aa44c5450538d49917352e1f5d0",
+      "event_id": "499147a2-c365-5931-af72-e47bf460a1d4",
+      "type": "blog",
+      "title": "Open ASR榜新增Voice Code Bench实体匹配分",
+      "source": "Hugging Face",
+      "published_at": "2026-12-02T00:00:00Z",
+      "canonical_url": "https://huggingface.co/blog/voice-code-bench",
+      "summary": "Hugging Face博客（共同作者含benchmark构建方Besimple的客座作者）发布时宣布：Voice Code Bench加入Open ASR Leaderboard英文短音频结果，在WER之外报告Critical Token Entity Match，衡量邮箱、路径、命令行flag等关键值是否被转写准确。据博客报告，Whisper large-v3与Parakeet TDT 0.6B v3的WER均约10%，Entity Match为87.31%对78.81%，相差8.5个百分点。",
+      "why_it_matters": "语音Agent要靠转写结果执行命令、填账号ID，关键值错一个字符就失败；而WER对每个词等权，看不出错误落在普通词还是关键实体，选型时必须另看实体匹配是否被精确保留。",
+      "key_facts": [
+        {
+          "fact": "Besimple构建的Voice Code Bench已并入Open ASR Leaderboard英文短音频结果，与WER并列报告Critical Token Entity Match",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "fact": "基准含300条人工录制的英文职场语音与1,482个标注值，覆盖命令行flag、文件路径、电话号码等",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "fact": "据博客报告（作者含构建方）：Whisper large-v3与Parakeet TDT 0.6B v3的WER均约10%，Entity Match分别为87.31%与78.81%，相差8.5个百分点",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "fact": "评分使用pinned checkpoint的Qwen3.8-27B作judge；模型权重、数据集revision与评分代码公开，说明入口为open_asr_leaderboard仓库的voice_code_bench.md",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：WER对每个词等权，掩盖了错误落在哪里——两模型WER几乎相同，但工作流依赖值的保留率拉开差距，说明“转写像不像”与“能不能用”是两回事。judge采用固定checkpoint的Qwen3.8-27B，`--dry-run`这类值只要能从转写中无歧义恢复即计分，比严格字符串匹配更贴近下游解析；代价是评分依赖judge自身能力，锁定权重与公开评分代码只能部分缓解，且两模型分数出自构建方参与的博客而非独立复现。",
+      "deep_dive": [
+        {
+          "heading": "评测集里有什么",
+          "content": "Voice Code Bench覆盖的实体类别比常见示例更广：email addresses、commands、account identifiers、URLs、dates、file paths、dollar amounts、product codes、measurements，均为下游系统需要精确值才能执行的场景。数据共300条人工录制的英文职场语音、1,482个标注值，数据集托管在huggingface.co/datasets/besimple-ai/voice-code-bench。",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "heading": "判分与复现细节",
+          "content": "复现材料已公开：judge为open-weight Qwen3.8-27B的pinned checkpoint；模型权重托管于Hugging Face，数据集revision与评分代码公开，open_asr_leaderboard仓库中的voice_code_bench.md是这些材料的说明入口，任何人可循链接检查rubric、重跑评测或提议改进。这种“锁定judge加公开评分代码”的做法让LLM判分可以被审计，而不是只报一个黑箱分数。",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "heading": "同WER、不同实体匹配说明什么",
+          "content": "两模型在同一批录音上WER均约10%，Entity Match却相差8.5个百分点——这提示按WER选型可能高估轻量模型在执行型场景的可用性。编辑推断：Parakeet TDT 0.6B v3体量小、部署成本低，若配合针对实体的后处理或人工确认环节，是另一种可行权衡。文中未给出各实体类别的错误分布，无法判断差距集中在邮箱、路径还是金额等哪类值上，也无法外推到其他语言或口音。",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "heading": "如何在榜单上用起来",
+          "content": "博客建议：如果语音应用会根据用户所说执行动作，先测试它必须做对的精确值。操作上可在Open ASR Leaderboard英文短音频结果中按VoiceCodeBench Entity Match排序，观察全部模型而非只看文中两个示例。建议验证：从自己业务挑出必须精确的值（账号ID、金额、路径），对候选模型做小规模对照，并与人工核对结果比较。",
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是Hugging Face博客全文（2026-12-02），共同作者含besimple-ai组织的客座作者，即benchmark构建方，Whisper 87.31%与Parakeet 78.81%属利益相关方报告而非独立复现；含指标定义、数据规模、两个模型分数与复现材料链接；未获得：完整榜单各模型分数、按实体类别的错误分解、judge偏差评估与置信区间。",
+      "application": "若语音应用会据转写执行命令或填表，先测自己必须精确的值，再按VoiceCodeBench Entity Match排序英文短音频结果筛候选模型。",
+      "caveats": "作者含构建方besimple-ai，两模型分数非独立复现；仅300条英文语音；单一LLM judge评分；榜单其余模型分数未给出。",
+      "confidence": 0.88,
+      "relevance_tags": [
+        "Open ASR Leaderboard",
+        "Voice Code Bench",
+        "ASR",
+        "voice agent",
+        "benchmark",
+        "Hugging Face",
+        "WER",
+        "Entity Match"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-d3e9b6688315",
+          "source_id": "huggingface-blog",
+          "url": "https://huggingface.co/blog/voice-code-bench",
+          "title": "Voice Code Bench joins the Open ASR Leaderboard",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-02T00:00:00Z",
+          "retrieved_at": "2026-12-02T22:01:05.044737Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-d3e9b6688315"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-a37a6a5736f65a26b05e97783d0ded02",
+      "event_id": "d4fde9f8-c4e4-5970-acdb-2f86815c748d",
+      "type": "news",
+      "title": "Gemini 4 Live首音延迟降至0.39秒",
+      "source": "blog.google",
+      "published_at": "2026-12-02T17:00:00Z",
+      "canonical_url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate",
+      "summary": "2026年12月2日，Google发布Gemini 4 Live与Gemini 4 Live Translate两款实时音频模型。Gemini 4 Live首音频延迟从上一代1秒以上降至0.39秒（Google自报），thinking level可调，高思考档Tau Voice v2得分79.6%。Live Translate覆盖70多种语言，翻译启动等待从3秒多缩至2秒内。开发者可在Google AI Studio与Gemini Live API以preview使用两款模型及2000多个预设音色。",
+      "why_it_matters": "0.39秒首音加可调推理档位，让语音Agent即时应答用户、后台并行执行多步工具调用，缓解快模型笨、聪明模型慢的老矛盾；电话客服、实时助手与无障碍场景可直接受益。",
+      "key_facts": [
+        {
+          "fact": "Gemini 4 Live首音频延迟从上一代1秒以上降至0.39秒（Google自报，提速超3倍），thinking level可调；高思考档Tau Voice v2得分79.6%，Gemini 3.8 Live为65.1%",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "fact": "Gemini 4 Live Translate覆盖70多种语言，初始翻译等待从3秒以上缩至2秒以内，并改进回声处理，减少模型重复拾取并重译自身扬声器音频，扬声器与可穿戴设备播放更清晰",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "fact": "Google AI Studio与Gemini Live API提供2000多个生产可用预设音色，两款模型通用；custom voice replication仅对Tier 3项目开放，需口头同意验证",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "fact": "proactive video可分析实时摄像头或屏幕画面并在场景变化时主动播报：AI Studio为开关项、Gemini Live API为preview；Gemini 4 Live消费者侧已在Gemini app与Search Live推出，开发者侧Antigravity、AI Studio与Live API均为preview",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        }
+      ],
+      "technical_analysis": "核心变化是把快与会推理从二选一变为可调档位：简单对话保持低延迟，复杂任务调高thinking level；需要多步工具调用时，模型先即时确认用户、再后台并行执行，对话不中断。高思考档79.6%的Tau Voice v2得分让Google称其位于速度与推理质量的Pareto前沿。需注意0.39秒首音延迟为Google自报，博客未说明测量条件；视频benchmark的评测口径与对手分数来源见深入部分。",
+      "deep_dive": [
+        {
+          "heading": "翻译评测：1500段语音上的指标口径",
+          "content": "翻译评测在FLORAS、ACL 60/60、MCIF三个来源的1500段语音、12个语言对上自动运行。指标分三类：S2S AutoMQM衡量翻译准确性与流畅度；音质方面，UTMOSv2衡量自然度，WavLM Similarity衡量输出与原说话人音色的接近程度，WavLM Consistency检查会话中途的音色漂移；延迟方面，Start Offset是翻译开始前的初始等待，S2S YAAL是说话过程中词级的持续滞后。Google称Gemini 4 Live Translate在被评模型中启动最快、翻译质量接近最高，并整体提升翻译准确率，英语-印地语这类语序差异大的语言对是重点改善对象。改进的回声处理让模型不再重复拾取并重译自身扬声器的声音，手机与新款眼镜上的免提使用更顺畅。",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "heading": "proactive video：两个benchmark的评测口径与Aira试用",
+          "content": "OmniInteract测模型对流入视频做问答式互动的能力，Google按原论文协议与官方评分管线在production API上自测，对手分数直接取自OmniInteract原论文的报告值；ProactiveVideoQA测基于指令的关键时刻检索，只评WEB与EGO两个子集——占全量数据82.7%的turn，其余子集因合规限制省略，方法上为文本prompt合成音频以模拟视听流输入，对手分数取自各自博客。Google称两项benchmark上Gemini 4 Live均在流式系统已报告分数中领先，但两组对手数据来源不同，横向对比需谨慎。落地侧，为盲人与低视力人群连接人工视觉译述员的Aira，正与可信测试者试用proactive video原型：跟随实时摄像头画面，新细节进入画面即主动报出、无需重复提示，官方演示包括识别掉落的布巾与描述衣物。",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "heading": "渠道铺开：从Search Live到眼镜",
+          "content": "Search Live将在数周内全球推送多模态输出：语音回答的同时，屏幕实时生成可扫视的图文，按问题给出商品对比、本地结果或分步指引，对话与网页链接探索不中断。Antigravity桌面端与CLI引入原生语音（开发者侧preview）：可免手头脑暴、启动多文件任务与调试，因对话在Agent后台工作时保持响应，可听实时进度播报、中途口头纠偏，常规步骤可口头批准，高影响操作仍需点击确认。眼镜12月10日上市，Live Translate眼镜端首发仅美国与韩国。LiveKit、Agora、Stream等实时语音与电话平台可把低延迟语音Agent与翻译接入既有电话线、网页与直播流；两款模型的所有音频流都带不可感知的SynthID水印。",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "heading": "音色：试听、API指定与Tier 3门槛",
+          "content": "开发者可在Google AI Studio试听并挑选预设音色，或在Gemini Live API中直接指定，两款模型通用，可按产品风格与语气选择。消费者端，Gemini app新增美国、英国、印度、印尼、韩国、巴西六地口音音色，可在语音选择器中直接切换，让对话听感更贴近本地。custom voice replication面向有标志性品牌音色的团队，仅对Tier 3项目开放，配套口头同意验证与安全护栏，具体评测与安全测试细节需查model card。编辑推断：Tier 3门槛意味着音色复刻优先服务高合规客户，多数中小团队短期应按预设音色做规划。",
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是blog.google官方发布说明全文（抓取正文，单来源，署名Bo Li与Evan Crew、代表Gemini Audio Team）；未获得model card、技术报告、第三方评测与API定价，所有性能数字均为Google自报。",
+      "application": "语音Agent团队可在Google AI Studio试用Gemini 4 Live（开发者preview），按任务复杂度调thinking level，先小流量实测首音延迟与打断表现，再决定迁移。",
+      "caveats": "全部性能数字为Google自报，0.39秒首音延迟未说明测量条件，对手分数取自原论文与博客；未见model card、第三方复现与API定价。",
+      "confidence": 0.85,
+      "relevance_tags": [
+        "Gemini 4 Live",
+        "语音Agent",
+        "Gemini Live API",
+        "实时翻译",
+        "proactive video",
+        "Google AI Studio"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-8a44fbe72503",
+          "source_id": "google-gemini",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate",
+          "title": "Introducing Gemini 4 Live and Gemini 4 Live Translate",
+          "publisher": "blog.google",
+          "published_at": "2026-12-02T17:00:00Z",
+          "retrieved_at": "2026-12-02T22:01:04.657315Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-8a44fbe72503"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-1d2c20b8937a5537949df8fc561d7979",
+      "event_id": "492ee809-1bc5-5b5e-8dd8-d816a68d5471",
+      "type": "news",
+      "title": "RAG Agent排名：引用溯源与明码价格双门槛",
+      "source": "www.agensi.io",
+      "published_at": null,
+      "canonical_url": "https://www.agensi.io/learn/top-ai-agents-for-rag-2026",
+      "summary": "Agensi创始人Samuel Rose于2026年12月1日发布RAG Agent选型指南，以“文档写明可返回引用来源+官网当日可读到价格或许可”为入选门槛，分四组各排至多三名：Claude Projects、OpenAI file search、LlamaIndex与Agent+带引用搜索工具各组居首；作者声明全部方案未经实测，名次系基于文档与价格的主观判断。",
+      "why_it_matters": "对20-200人公司的技术负责人，它把RAG选型压缩为按文档规模与运维意愿分组的候选路径，并附可复算的月度检索成本与两段式评测法，可直接用于立项预算和验收标准。",
+      "key_facts": [
+        {
+          "fact": "入选门槛为官方文档写明可返回citation、文件引用或chunk id，且2026年12月1日官网可读到价格或许可；Amazon Bedrock Knowledge Bases因当日未读到价格未入榜",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "fact": "Claude Projects在Pro/Max/Ultra/Team/Enterprise提供RAG：项目知识接近上下文上限时自动切换RAG并最多扩容10倍（vendor-stated，帮助文档2026年10月30日更新）",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "fact": "OpenAI file search定价：存储0.10美元/GB/天（首1GB免费）、调用2.50美元/千次；40人公司2GB文档、月3000问的检索成本约10.50美元/月（存储约3美元+调用7.50美元），不含模型token费",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "fact": "开源组LlamaIndex（MIT，53.1k stars）居首，LangChain（MIT，150k）第二，Haystack（Apache-2.0，27.1k）第三；作者声明所有方案均未在真实文档集上实测，数字均为vendor-stated",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        }
+      ],
+      "technical_analysis": "文章的真正贡献在方法论而非名次。一是把classic RAG与agentic RAG的分界落到场景：问题可预测（政策、规格查询）时固定管线更便宜、更易测；只有跨wiki、工单、changelog的跨源问题才值得让Agent自行改写查询、多轮检索，代价是更多调用。二是把“每条答案能否指回原文”设为硬性验收：检索与答案分开测，先用带gold chunk id的评测集算recall@k与MRR，再逐条核验引用。但需清楚：名次是作者基于文档与价格的主观判断，其自家skills与MCP工具贯穿全文。",
+      "deep_dive": [
+        {
+          "heading": "落选名单：三个名字为何出局",
+          "content": "门槛共淘汰三个名字。其中两个来自某软件目录的agentic RAG榜单：Zendesk与Claude Duet被列为头部Agent，作者指出一个是客服套件、一个是购物助手，都不能指向自有文档，双双落选。第三个是Amazon Bedrock Knowledge Bases：产品页写明AWS代管向量库、embedding与re-ranking模型，作者称其为严肃的托管选项，仅因2026年12月1日未读到价格而不参与排名。作者的理由很直接：无来源的RAG答案是同事无法核对的猜测，无明码价格的工具无法进入预算；该页声明每月复查价格与许可。",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "heading": "月度成本：席位、一次性skills与工程时间",
+          "content": "测算假设为40人公司、2GB文档、每月约3000个问题。Claude Projects路线：帮助文档未列单独检索费，只付团队已有的付费席位，RAG在项目知识接近上限时自动开启。文中自售三款skills为一次性购买：ingestion planner 10美元、eval set builder 8.40美元、citation verifier 9.99美元，合计28.39美元；经Agent做live web查询按每次带引用答案0.0065美元起计，200次约1.30美元/月。所有数字均不含工程时间——作者承认开源框架的真实成本是有人维护向量库、随文档变更更新索引并盯住评测分数。",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "heading": "文档准备与两段式评测",
+          "content": "作者称其见到的多数RAG失败始于检索之前：重复页面、chunk混入导航文本、表格被切成两半、文档没有日期与属主，没有Agent能自行修好混乱的源数据。三步准备：先盘点来源——每个文件夹的属主、变更频率与可读权限，把HR文件引用给无权限者比答得慢更严重；再清洗正文，去菜单、cookie banner与页脚，保留完整表格与代码块；按标题切chunk，设token上限与重叠，并挂上来源URL、标题、更新时间与访问级别等元数据。评测分两段：先用已知正确来源的问题集测retrieval，生成gold chunk id并计算recall@1/3/5/10与MRR，最低recall门槛可放进CI；页面也承认模板题比真实问题简单，建议补20条同事上月真问过的问题，之后再逐条核验答案引用。",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "heading": "作者自家MCP生意与让步",
+          "content": "Agensi销售可加载进Agent的skills与按次计费的搜索、抓取工具，全部经一条MCP连接调用，文中声明无厂商付费上榜（作者自述）。经Agensi调用Exa、Tavily、Firecrawl、Linkup无需各自的API key或账号：工具跑在Agensi自己的provider账号上，Agent在每次付费调用前看到确切价格，从单一余额扣款，失败调用不收费。文中起价：Exa带引用问答0.0065美元/次、Tavily抓站0.0312美元/10条结果、Linkup单页抓取0.0013美元/次、ScrapeGraphAI返回Markdown单页0.0052美元/次。作者也让步：若只用一家provider且已有账号，直接用其官方MCP server或API更简单。编辑推断：对成本敏感或不愿锁定单一平台的团队，这应是默认基线。",
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是该文章在agensi.io的全文抓取，含排名方法、分组名单、价格与成本测算，非摘要；未获得OpenAI、Anthropic、GitHub等厂商原始页面的独立核验；无第三方实测或benchmark数据；元数据无发布日期字段，文内自述发布与核验日期为2026-12-01。",
+      "application": "建议先取50条上月真实问题建评测集，从最简方案跑起；本文排名仅作候选清单与预算参考，签约前需自行POC验证。",
+      "caveats": "作者声明未实测任何方案，排名为主观判断；数字均vendor-stated，作者同时销售文中skills与MCP工具，利益关联明显。",
+      "confidence": 0.62,
+      "relevance_tags": [
+        "RAG",
+        "Agent选型",
+        "MCP",
+        "retrieval评测",
+        "成本测算"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-f78ceb88362a",
+          "source_id": "tinyfish-discovery",
+          "url": "https://www.agensi.io/learn/top-ai-agents-for-rag-2026",
+          "title": "Top AI Agents for RAG in 2026, Ranked and Priced",
+          "publisher": "www.agensi.io",
+          "published_at": null,
+          "retrieved_at": "2026-12-02T22:01:27.750692Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-f78ceb88362a"
+          ]
+        }
+      ],
+      "editorial_section": "ai_practice",
+      "practice_profile": {
+        "practice_id": "url:https://www.agensi.io/learn/top-ai-agents-for-rag-2026",
+        "kind": "mcp",
+        "evidence_level": "detailed_case",
+        "reproducibility_score": 82,
+        "version": "",
+        "proof_points": [
+          {
+            "point": "给出从50条上月真实问题建评测集、先跑最简方案的落地路径（文末next step）",
+            "ref_ids": [
+              "ref-f78ceb88362a"
+            ]
+          },
+          {
+            "point": "OpenAI file search定价可复算：40人、2GB、月3000问的检索成本约10.50美元/月",
+            "ref_ids": [
+              "ref-f78ceb88362a"
+            ]
+          },
+          {
+            "point": "两段式测试具体：以gold chunk id评测recall@1/3/5/10与MRR并可设CI门槛，再逐条核验引用",
+            "ref_ids": [
+              "ref-f78ceb88362a"
+            ]
+          }
+        ],
+        "try_it": [
+          "取团队上月50个真实问题并找到对应文档，构建带gold chunk id的评测集",
+          "从最简方案跑起：文档数百份内用Claude Projects；做产品功能用OpenAI file search",
+          "retrieval不达标时引入hybrid检索（BM25+向量+rank fusion），并对每条答案做引用核验"
+        ],
+        "requirements": [
+          "Claude Projects需Pro/Max/Ultra/Team/Enterprise付费席位；OpenAI file search需API按量付费",
+          "live web检索需Agensi余额，或Exa/Tavily等provider的账号与API key"
+        ],
+        "limitations": [
+          "作者未在真实文档集实测任何方案，排名为主观判断，全部数字vendor-stated",
+          "成本测算不含工程时间与模型token费；作者销售文中skills与MCP工具，存在利益关联"
+        ]
+      }
+    },
+    {
+      "item_id": "item-7c4f38fbb8f55404a39cce72048f3858",
+      "event_id": "168a9ae5-4979-53f5-9fc0-77a13108afe2",
+      "type": "blog",
+      "title": "Trainium 4算力达上代10倍，2027下半年量产",
+      "source": "finance.biggo.com",
+      "published_at": "2026-12-02T03:35:24Z",
+      "canonical_url": "https://finance.biggo.com/news/1231bbcf-9897-4595-80fa-5f5d90fd4ab2",
+      "summary": "AWS CEO Matt Garman在re:Invent 2026确认Trainium 4将于2027年下半年量产：FP4算力达上一代Trainium 3的10倍、内存带宽5倍、内存容量2倍、能效2倍，高于此前公布的6倍算力预期；同时发布推理导向的Trainium 3SR系统，公司称运行自家Ergo模型时比单独Trainium 3快约5倍。AWS另称未来两年将新增200万块Nvidia GPU。",
+      "why_it_matters": "agent负载靠多轮推理、反复从内存读取参数与上下文，单位token成本与内存带宽比峰值算力更决定账单；AWS以性价比而非benchmark霸主为卖点，若兑现，云上推理议价权可能从Nvidia一极转向多方。",
+      "key_facts": [
+        {
+          "fact": "AWS CEO Matt Garman在re:Invent 2026确认Trainium 4于2027年下半年量产，FP4算力为上一代Trainium 3的10倍、内存带宽5倍、内存容量2倍、能效2倍，高于此前公布的6倍算力预期",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "fact": "AWS发布推理系统Trainium 3SR：以高速SRAM独立芯片搭配Trainium 3，公司称运行自家Ergo模型时出答案速度约为单独Trainium 3的5倍",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "fact": "Garman引述Semianalysis评测：Trainium 3运行开源模型GLM 5.3时，同等响应速度下每美元生成token数超过Nvidia GB300的两倍",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "fact": "AWS称财富100强中80家已通过Bedrock运行Trainium系模型；计划未来两年新增200万块Nvidia GPU并已上线Vera Rubin平台实例，Bedrock组织用户超30万",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        }
+      ],
+      "technical_analysis": "AWS的竞争锚点正从峰值benchmark转向推理侧单位token成本：agent任务需多轮推理，内存访问速度比FP4峰值更决定延迟与成本。编辑推断：Trainium 3SR约5倍提速基于自家Ergo模型，外部模型收益待验证；10倍的参照物是自家Trainium 3，按该文分析，发货时这一参照点本身已落后一代，AWS届时还将面对尚未能benchmark的Nvidia新品。编辑推断：同步加购Nvidia GPU与Garman所称“客户最想要更多GPU”一致，短期需求重心难言改变。",
+      "deep_dive": [
+        {
+          "heading": "量产节奏：两年周期对一年迭代",
+          "content": "Trainium 2与Trainium 3分别在2023、2024年发布后约一年内投入商用；Trainium 4在2025年12月首次披露，却要到2027年下半年才量产，周期接近两年。Nvidia则保持年度节奏：Blackwell、Blackwell Ultra、2026年的Vera Rubin、2027年的Rubin Ultra，且Nvidia称Rubin平台推理成本最多可比Blackwell低90%。该文指出：等到Trainium 4发货，AWS性能宣传所用的参照点（自家上一代Trainium 3）本身已落后一代；两年节奏还意味着AWS届时要对抗的是自己尚未能benchmark的Nvidia产品，宣传倍数与真实竞争力之间可能出现落差。",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "heading": "软件侧杠杆：Bedrock规模与智能模型路由",
+          "content": "软件侧，AWS称Bedrock组织用户超30万，2026年初以来客户支出增长超10倍；新发布的智能模型路由功能在早期测试中把推理成本降低40%-50%。同期AWS开始提供基于Nvidia Vera Rubin处理器的实例，并计划两年内新增200万块Nvidia GPU——Garman称客户最常见的诉求就是更多GPU。编辑推断：对混合负载而言，路由降本比等待2027年的新硬件见效更快，是当下更可执行的降本手段。建议验证：在自有流量上对比开启路由前后的单位token成本与回答质量。",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "heading": "资本动作与市场信号",
+          "content": "Amazon拟通过私募发行130亿美元可转换优先票据，周二股价上涨1.45%；来源只说芯片攻势与新一轮融资在时间上重合（“The chip push comes as Amazon raises fresh capital”），未说明募资用途。据TipRanks，过去三个月分析师共识为强力买入（42买入、1持有），平均目标价326.15美元、隐含约27.5%上行空间。Garman称芯片业务可能本身成为一门大生意，并以“can't keep them on the shelf”形容Trainium需求。注意这些是卖方预期与公司表态，并非工程或财务兑现的验证。",
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是BigGo Finance单篇博客文章正文全文（对re:Invent 2026 keynote的转述与评论），非AWS官方新闻稿或keynote实录；未获得Trainium 4详细规格（互连、片上内存、实例形态）、实例定价、Semianalysis评测原文与GLM 5.3测试配置，也没有独立第三方benchmark。",
+      "application": "重度Bedrock用户可先实测Trainium 3实例与智能模型路由的单位token成本；训练侧选型暂无需等待2027下半年才量产的Trainium 4。",
+      "caveats": "全部性能数字为AWS发布会口径，无独立复测；Semianalysis评测细节与GLM 5.3测试配置未公开；证据仅为单一财经媒体转述。",
+      "confidence": 0.7,
+      "relevance_tags": [
+        "AI基础设施",
+        "推理成本",
+        "AWS",
+        "自研芯片",
+        "Nvidia",
+        "Bedrock"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-78e83aef550c",
+          "source_id": "tinyfish-discovery",
+          "url": "https://finance.biggo.com/news/1231bbcf-9897-4595-80fa-5f5d90fd4ab2",
+          "title": "Amazon's Trainium 4 Targets 10x Compute Boost as AWS Takes Aim at Nvidia's AI Chip Crown",
+          "publisher": "finance.biggo.com",
+          "published_at": "2026-12-02T03:35:24Z",
+          "retrieved_at": "2026-12-02T22:02:27.655962Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-78e83aef550c"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-2bfdb098028c56aa848f0c6a72d9f9de",
+      "event_id": "ade1148f-158e-5576-a235-2979e9546ac0",
+      "type": "news",
+      "title": "前PyTorch团队负责人：coding agent缺的是仓库隐性规则",
+      "source": "infoq.com",
+      "published_at": "2026-12-02T11:00:00Z",
+      "canonical_url": "https://infoq.com/presentations/ai-coding-agents-repo-rules",
+      "summary": "2026年12月2日，InfoQ发布Jeff Smith（曾在Meta领导PyTorch团队）的演讲实录：coding agent推高PR数量、压缩评审深度，OpenClaw日均约840个PR、合并率仅13%，是其组织研究过的最低值（演讲者自测）；他提出intelligence gap——模型缺失的常是仓库未成文的rules与procedures，并演示用LLM从仓库历史计算提取这两类知识，报告83%与72%的adherence率，同时明言人类可以做得更好。",
+      "why_it_matters": "PR创建成本趋近于零、人工review成本未变，瓶颈随之卡在评审与triage；演讲用自测合并率数据划出受冲击项目类型——数值库几乎无感、GenAI相关项目变化更剧烈——并给出可落地的规则提取路径，可直接对照自查。",
+      "key_facts": [
+        {
+          "fact": "Jeff Smith（曾在Meta领导PyTorch团队）提出intelligence gap：模型缺失的常是仓库内未成文的rules与procedures，并报告其LLM repo fingerprinting方法adherence率达83%与72%",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "fact": "OpenClaw日均约840个PR、合并率仅13%，是其组织研究过的开源项目中合并率最低的，且大量PR由OpenClaw实例自身提交",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "fact": "冲击分布不均：NumPy、SciPy基本未受影响，pandas合并率下滑；curl被迫关闭PR，tldraw关闭外部PR贡献，Godot重构triage流程",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "fact": "Good Egg项目发现贡献者合并率是最具预测性的信号，而AI PR缺少社交历史、形似新手PR，构成冷启动难题",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        }
+      ],
+      "technical_analysis": "编辑解读：演讲把coding agent失败原因从“模型不够强”移向“仓库知识不可见”。repo fingerprinting将仓库知识分两层：durable的技术性rules（依赖引入、组件注册等）与治理PR的procedures；演讲者称两层都可用LLM从仓库历史计算学习，报告adherence率83%与72%，并明言人类可能做得更好。编辑推断：标题“Refreshing Stale Code Intelligence”暗示规则会随代码演进过期，但该论述位于未读的后半部分，无法核实。",
+      "deep_dive": [
+        {
+          "heading": "冲击图谱：不是所有项目都被淹没",
+          "content": "演讲给出的分布并不均匀。NumPy、SciPy基本未受vibe coded PR影响：没人向数值库提交“新数学”，committer群体小而稳定、SDLC成熟；pandas虽形似NumPy，合并率却同样下滑，scikit-learn更接近受冲击边缘。另一端，curl因自动化工具涌向bug bounty被迫关闭PR；tldraw的Steve关闭了外部PR贡献，其热门博文《Stay Out of My Trash》描述的模式是测试通常通过、但议题选择很差；Godot提交量爆炸，被迫重构triage流程。演讲热力图显示，agent harness、fine-tuning工具等GenAI相关项目在变更管理与写码方式上呈现更多异质性。",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "heading": "两类仓库知识：rules与procedures",
+          "content": "rules是durable的技术约束：依赖如何引入、config如何设置、新组件如何注册；部分由工具链强制，但很多时候并未显式文档化。procedures则是PR内的治理与变更管理规则。实例：不少coding harness项目要求版本号在3-5个文件间同步，而结构原子化的Ruff无此规则；LangChain围绕lazy imports存在约六条规则族，含专用测试装饰器与secrets注入机制，分散且未成文，agent首次提交很难全部做对；vLLM与Ruff存在“押韵”的注册规则——表面语法完全不同（一边用宏），但新组件都必须按既定方式接入registry才能合并，须靠对代码库的深入理解才能习得。",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "heading": "Good Egg：合并率信号与冷启动难题",
+          "content": "Jeff Smith主导的开源项目Good Egg为贡献者打分，历经diet egg、fresh egg及一次失败的bad egg等多版评分模型。其结论是：“其他人是否在合并此人的代码”这一合并率信号最具预测性，其余精细指标大多极易被刷分、难以用于防御。由此产生冷启动问题：AI生成的PR缺少社交历史，形似新手PR——表面正确但难以评估。他强调无论开源还是企业、无论GitHub上的新面孔还是新入职员工，真正要回答的都是同一个问题：此人是否真的理解你的代码库。",
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是InfoQ演讲实录的约前半部分，文本在vLLM/Ruff案例处中断；演讲后半部分（如何“用人类做得更好”）与slide中引用的第三方数据来源均未获得；标题、日期与演讲者身份来自页面元数据与开篇自述。",
+      "application": "建议先用LLM从自家PR历史提取未成文规则与流程、人工校验后沉淀给coding agent；在验证adherence之前，暂勿据此放宽review。",
+      "caveats": "实录在演讲中段截断，后半部分未读到；83%/72%测量口径未说明；合并率均为演讲者自测数据，无原始数据或第三方核验。",
+      "confidence": 0.75,
+      "relevance_tags": [
+        "coding agent",
+        "code review",
+        "开源维护",
+        "repository rules",
+        "agentic coding",
+        "context engineering"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-63590ae3305c",
+          "source_id": "tinyfish-discovery",
+          "url": "https://infoq.com/presentations/ai-coding-agents-repo-rules",
+          "title": "Refreshing Stale Code Intelligence",
+          "publisher": "infoq.com",
+          "published_at": "2026-12-02T11:00:00Z",
+          "retrieved_at": "2026-12-02T22:01:45.671034Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-63590ae3305c"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-c8f4e9447dd858fd98201375f013c05c",
+      "event_id": "4d725c1f-1fb0-59e6-a882-4a2a20072f09",
+      "type": "news",
+      "title": "OpenAI：企业人均前沿推理请求七个月增至3.5倍",
+      "source": "openai.com",
+      "published_at": "2026-12-02T20:00:00Z",
+      "canonical_url": "https://openai.com/index/the-demand-for-frontier-intelligence",
+      "summary": "OpenAI经济研究团队发文，分析GPT-5.5、GPT-5.6、GPT-6三次发布前后的企业用户行为：2026年4月20日至11月22日，活跃企业用户对前沿推理模型的周均请求增长3.5倍，同期整体请求仅增1.4倍。据其统计，工程、IT等技术领域比行政、销售更常用推理模型；GPT-5.6在GDPval分类上提升越大的部门，发往前沿模型的消息占比倾向于增长更快。",
+      "why_it_matters": "OpenAI报告把benchmark分类提升与企业真实用量对齐：19个部门的相关系数仅0.34，作者称分数只能部分预测采用。做模型分层与推理预算决策时，不宜只看跑分，还需结合自家用量数据校准。",
+      "key_facts": [
+        {
+          "fact": "OpenAI报告：2026年4月20日至11月22日，活跃企业用户对前沿推理模型的周均请求增长3.5倍，同期整体模型请求仅增长1.4倍。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "fact": "研究覆盖GPT-5.5（4月）、GPT-5.6（7月）、GPT-6（9月初）三次发布，样本为ChatGPT Business与ChatGPT Enterprise用户。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "fact": "OpenAI统计显示，工程、IT等技术领域的用户比行政、销售等更常用大推理模型；Research部门用户发往前沿模型的消息占比是平均企业用户的1.18倍。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "fact": "在19个研究部门中，GPT-5.6在GDPval上的能力提升与前沿模型用量占比增长的相关系数为0.34（OpenAI报告）。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        }
+      ],
+      "technical_analysis": "3.5倍与1.4倍的分化表明，样本内增量需求正向推理模型集中。0.34的相关性意味着GDPval分类提升只能解释部门间前沿模型用量占比变化的一小部分。编辑推断：成本、审批流程与既有工具集成可能同样左右选型，但报告未提供这些数据。样本仅来自OpenAI自家ChatGPT Business与Enterprise用户，属自报统计，外推全市场需谨慎。",
+      "deep_dive": [
+        {
+          "heading": "「前沿模型」的口径与样本边界",
+          "content": "报告把「前沿」定义为大型推理模型：GPT-5.5-Thinking、GPT-6-Astra计入，GPT-5.5-Instant、GPT-6-Luna不计入「大」的口径，脚注未说明二者的具体定位；Sol级与Astra级都算「大」。样本由ChatGPT Business（自助订阅）与ChatGPT Enterprise（合同制）用户构成，不含API直连客户与个人用户。编辑推断：若把API侧开发者用量另算，推理模型的实际份额结构可能不同。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "heading": "部门对比的指标口径差异",
+          "content": "总量结论的指标是「每活跃用户的周均请求数」增长倍数；行业与部门对比的指标则是「发往前沿模型的消息占比」相对平均企业用户的倍数，且比较基于匹配到特定行业或部门的企业与用户子集。两组指标口径不同：前者是人均请求增速，后者是消息占比的相对倍数，只能读出相对倾向，无法换算各部门的绝对调用量与增速。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "heading": "GDPval 相关性该怎么读",
+          "content": "GDPval衡量模型在自包含专业任务上的表现，脚注承认实际知识工作往往更开放（more open-ended），分类表现的变化未必等价于对应工作类别的变化。GPT-5.6总体强于GPT-5.5，但能力提升在工作类别间并不均匀，构成天然实验：GDPval分类提升越大的部门，发往前沿模型的消息占比倾向于增长更快。0.34的相关系数意味着大部分变异未被解释，作者称benchmark可能有助于预测用量，但不能完全解释。建议验证：用自家分部门调用量与公开benchmark分类分数做同样的相关分析，看能否复现该模式。",
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是OpenAI官网文章全文（含脚注与引用格式）。未获得报告底层数据、图表具体数值、置信区间与GDPval分类明细，无法独立核验统计方法与匹配过程。",
+      "application": "建议按部门盘点模型调用的任务类型，把推理预算优先投向benchmark提升明显、任务边界清晰的场景，并以真实用量而非分数做季度校准。",
+      "caveats": "全部数字为OpenAI对自家商业产品用户的自报统计；0.34属弱相关，未证明benchmark提升与用量增长间的因果。",
+      "confidence": 0.9,
+      "relevance_tags": [
+        "OpenAI",
+        "推理模型",
+        "GDPval",
+        "企业AI采用",
+        "经济研究",
+        "GPT-6"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-10586e23bb89",
+          "source_id": "openai-news",
+          "url": "https://openai.com/index/the-demand-for-frontier-intelligence",
+          "title": "The demand for frontier intelligence",
+          "publisher": "openai.com",
+          "published_at": "2026-12-02T20:00:00Z",
+          "retrieved_at": "2026-12-02T22:01:04.961936Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-10586e23bb89"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-4027dcf256b65c339821c83352b0be68",
+      "event_id": "85c1b778-7711-5526-be5e-5e02b6818674",
+      "type": "paper",
+      "title": "GLIMPSE闭环探测实时地图服务，准确率86.7–88.8%",
+      "source": "arxiv.org",
+      "published_at": "2026-12-02T01:37:18Z",
+      "canonical_url": "https://arxiv.org/pdf/2612.00323v1",
+      "summary": "微软将2025年的地理空间RAG原型重建为GLIMPSE：Agent用工具检索目录、检查实时schema、采样存储编码，对实时服务执行每个WHERE子句，由确定性verifier驱动有限修订。作者报告，在新benchmark GeoPlan-Bench（291题）上执行准确率86.7–88.8%，远高于2025系统的11.2%与同一RAG管线换gpt-5.5的26.6%。",
+      "why_it_matters": "作者摘要报告，因果拆解显示增益来自闭环本身：只给verifier反馈无工具几乎无效，去掉值采样掉15分；gpt-5.4-mini循环中达87.4%，每查询$0.034，比旧系统便宜。",
+      "key_facts": [
+        {
+          "fact": "作者报告：GLIMPSE在GeoPlan-Bench（291题）上执行准确率86.7–88.8%，2025系统为11.2%，同一RAG管线配gpt-5.5为26.6%（173对1个不一致查询，p<0.001）；88.8%对应把RAG自身dense retriever放进闭环的变体。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "fact": "把RAG管线自己的dense retriever放进闭环，准确率从26.6%升至88.8%，在该benchmark上与目录导航无显著差异；只给verifier反馈而不给工具仅从11.2%到11.9%。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "fact": "工具调用预算呈剂量-响应曲线：0次调用准确率0%，不设调用上限时87.4%；单独移除值采样损失15分；gpt-5.4-mini在循环中以$0.034/查询达到87.4%。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "fact": "目录漂移被量化：抓取13个月后51.8%图层URL失效，其中374/378来自一个退役的county服务器，其余辖区5.3%不可用。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        }
+      ],
+      "technical_analysis": "2025年系统的失败被作者归为同一根源：生成器必须猜测单遍检索给不出的事实。具体有三类：选层需要相似度之外的字段与数据证据；精确字段名与存储编码不在索引里；目录漂移——抓取13个月后51.8%的URL失效而向量索引无感知。GLIMPSE让计划引用catalog ID而非URL，用确定性verifier驱动有界修复；计划语言与2025版一致，对比只反映架构差异。",
+      "deep_dive": [
+        {
+          "heading": "四节点工作流：从intent到verifier",
+          "content": "GLIMPSE是MAF WorkflowBuilder的四节点图，边上传递typed RunState。Intent agent用gpt-5.4-mini低推理档把请求转成Pydantic schema约束的SpatialIntent（目标、属性过滤、有序空间约束），不带工具。Catalog scout不接收检索文档，靠五个工具导航730层快照：list_services与list_service_layers浏览层级，grep_catalog对名称、服务与组路径、关键词和摘要做确定性加权匹配，resolve_place映射市镇到county与FIPS，inspect_layer返回实时可用性、要素数与含coded-value domain的字段schema。指令要求对每个最终选择都做inspect、拒报离线图层，宁可返回partial或unsupported也不替换成无关图层。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "heading": "GeoPlan-Bench：执行验证的题库怎么造",
+          "content": "291题中36道为手写，覆盖三县并含5道不可答题；255道生成题里有50道要求把全国图层限定到county范围。生成器从策展概念采样计划，只保留每一步都在实时服务上缩小非空结果的计划，把等价读法枚举为备选参考，并在确定性忠实度检查下改写题面——全程没有模型判定答案。评分用execution accuracy：返回要素集对已执行参考的Jaccard重叠，改编自text-to-SQL评测；与之对照，GeoBenchX用LLM评委评工具调用agent，GISAgentBench按精确真值文件评分，GeoAgentBench评参数准确率。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "heading": "2025管线的病灶与代价基线",
+          "content": "旧系统是LangGraph四段LLM状态机：术语表把请求改写成GIS检索词，text-embedding-3-large从Chroma取730层中的top-20，reranker打分并选3-7个「相关字段」，再由250行提示词（含FIPS码与空地存储编码）让GPT-4o写JSON计划；单请求约12k输入token、中位17秒。三类失败机制：字面值幻觉——猜存储编码，查询能执行但零结果；字段幻觉——编造字段名被服务拒绝；陈旧或近似层——县土壤层与USDA副本无从分辨，还会引用已下线的County C服务。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "heading": "对照设计、执行引擎与外推边界",
+          "content": "计划语言、JSON编码与操作集（intersects、disjoint、within_distance）与2025版相同，使对比属架构层面。目录共730层，含三个美国县与四个全国图层（census tracts、FEMA flood hazard、USA Structures、wetlands）。确定性引擎把属性与包络过滤下推到ArcGIS REST端点，谓词在EPSG:5070求值，约束层超30,000要素时切到服务端逐要素测试。为隔离导航因素，对照变体把三个浏览工具换成search_layers(query, jurisdiction)，其文档文本、embedding模型与top-20截断都与RAG索引一致，属agentic retrieval强基线；统计用配对精确检验加Holm校正。边界：resolve_place只覆盖三县预配置查找表，不处理跨县市范围，也非通用地理编码。",
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到的是arXiv论文PDF的全文摘取：摘要、引言、相关工作、任务定义、2025管线与GLIMPSE前半，正文在「Plan composer. The composer writes」处截断。第6-7节的完整实验表格、逐项消融明细、失败分类统计与成本表未获得；无第三方复现或独立评测。",
+      "application": "先别推翻现有RAG；在自己的管线加上「对实时服务执行WHERE子句+值采样」两步并测量提升幅度，再评估是否迁移到agentic循环与Foundry托管。",
+      "caveats": "评测限于自建benchmark与三县加四个全国图层的目录；地点解析为预配置表；正文后半实验表未获得。",
+      "confidence": 0.78,
+      "relevance_tags": [
+        "Agent",
+        "RAG",
+        "benchmark",
+        "GeoAI",
+        "Microsoft Agent Framework",
+        "agentic retrieval"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-a332e6df6bd2",
+          "source_id": "tinyfish-discovery",
+          "url": "https://arxiv.org/pdf/2612.00323v1",
+          "title": "GLIMPSE: Grounding LLM Agents In Live Map Services through Probing, Sampling, and Execution",
+          "publisher": "arxiv.org",
+          "published_at": "2026-12-02T01:37:18Z",
+          "retrieved_at": "2026-12-02T22:02:51.720065Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-a332e6df6bd2"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-d6bd7319099451bcb645b5d2e1f33f0e",
+      "event_id": "25f78daa-15ba-5c9f-9bdf-d9e711060bb0",
+      "type": "paper",
+      "title": "待核实：arXiv 论文标题设问“人类理解之后”的软件工程",
+      "source": "arxiv.org",
+      "published_at": null,
+      "canonical_url": "https://arxiv.org/html/2612.01434v1",
+      "summary": "arXiv 收录一篇链接为 arxiv.org/html/2612.01434v1 的论文，检索到的标题以问号设问“人类理解之后的软件工程？”，其后仅剩截断的“Review ...”字样。本次仅获得标题与链接等元数据，摘要与正文均未获取，作者、机构、发布日期与论文实际主张都无法核对，只能确认该论文存在及其标题指向的论题。",
+      "why_it_matters": "标题直指一个现实张力：当 Agent 产出的代码超出人工通读能力，软件工程的验收环节该如何成立。若正文确以此为主题，对 code review 与质量门禁的资源投向有直接意义；但当前证据仅到标题层面。",
+      "key_facts": [
+        {
+          "fact": "arXiv 存在链接 https://arxiv.org/html/2612.01434v1 的论文页面，检索到的标题为“Software Engineering After Human Comprehension? Review ...”（截断）",
+          "ref_ids": [
+            "ref-7a9202a21a0a"
+          ]
+        },
+        {
+          "fact": "来源未给出发布日期，检索时间为 2026-12-02；页面正文抓取失败，摘要与全文均未获得",
+          "ref_ids": [
+            "ref-7a9202a21a0a"
+          ]
+        }
+      ],
+      "technical_analysis": "可确认的只有标题信息：论题以问号提出“人类理解之后的软件工程”，并含“Review”字样（其后截断）。编辑推断：标题可能指向人无法通读全部 Agent 产出代码时的验收与工程质量问题，“Review”或提示其梳理了既有研究；但综述范围、作者立场与具体主张均无证据可核对，一切需以正文为准。",
+      "deep_dive": [],
+      "evidence_note": "实际获得的仅为检索元数据：被截断的标题、arXiv 链接、publisher 与检索时间；页面抓取失败（CollectionError），evidence 为空，未获得任何摘要文本或正文。作者、机构、日期、主张与实验均未获得，故不提供 practice_profile 与深入细节。",
+      "application": "暂不据此改造流程，也勿按标题对外转述其结论；将该论文加入待读清单，待摘要与正文可得后再评估其主张与做法。",
+      "caveats": "证据仅有截断标题与链接，摘要、正文均未获得；标题所示论题与“Review”性质皆属推断，勿引用任何结论。",
+      "confidence": 0.55,
+      "relevance_tags": [
+        "Agent",
+        "coding agent",
+        "code review",
+        "软件工程",
+        "verification",
+        "arXiv 论文"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-7a9202a21a0a",
+          "source_id": "tinyfish-discovery",
+          "url": "https://arxiv.org/html/2612.01434v1",
+          "title": "Software Engineering After Human Comprehension? Review ...",
+          "publisher": "arxiv.org",
+          "published_at": null,
+          "retrieved_at": "2026-12-02T22:01:24.030515Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-7a9202a21a0a"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-7a9202a21a0a"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-8ffcf057cdb056149400b3af02e94787",
+      "event_id": "e73297c1-d9ad-5b43-b701-ef42f9e90aa9",
+      "type": "paper",
+      "title": "Self-Context：Agent 自管上下文，轮数降 23.7%",
+      "source": "arxiv.org",
+      "published_at": null,
+      "canonical_url": "https://arxiv.org/html/2612.01681v1",
+      "summary": "论文提出 Self-Context：位于 LLM 与原生 harness 间的即插即用框架，不改权重，让 Agent 以可编辑探索图和可恢复的 fold/unfold 摘要管理上下文。作者报告：Qwen3.8-27B 上三个 benchmark 的 macro average 达 69.8%（+5.7 点），平均轮数由 27.0 降至 20.6，Terminal-Bench 2.1 达 82.0%。",
+      "why_it_matters": "作者报告的收益直指长程 Agent 的两大痛点——上下文噪声累积与压缩不可逆：不重训模型即减少 23.7% 轮数，或转化为成本、延迟与成功率改善；但均为单一模型上的自评结果，实际节省还取决于图维护开销。",
+      "key_facts": [
+        {
+          "fact": "Self-Context 是位于 LLM 与其原生 harness 之间的图式即插即用框架，不改模型权重，由管理可编辑探索图的 graph management 与负责 fold/unfold 可逆摘要的 history management 组成",
+          "ref_ids": [
+            "ref-d7b45d75a6e4",
+            "ref-3640fc02fd6c"
+          ]
+        },
+        {
+          "fact": "作者报告：在 Qwen3.8-27B 上，Terminal-Bench 2.1、BrowseComp-Plus、QwenClawBench v1.1 三个任务的 macro average 达 69.8%（+5.7 点），平均交互轮数从 27.0 降至 20.6（-23.7%）",
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-abbda4b4b33a"
+          ]
+        },
+        {
+          "fact": "作者报告：Terminal-Bench 2.1 单项 82.0%（+7.8 点）、轮数减少 31.8%，并在第 61 轮达到 vanilla harness 第 100 轮的最终 74.2% 成功率",
+          "ref_ids": [
+            "ref-abbda4b4b33a",
+            "ref-3640fc02fd6c"
+          ]
+        },
+        {
+          "fact": "作者对 255,208 条图操作的分析显示 remove/add 比为 0.88x（94,441 次删除对 107,571 次新增），17.6% 的操作就地修改既有节点；代码、图日志与 Hugging Face demo 已公开",
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-abbda4b4b33a"
+          ]
+        }
+      ],
+      "technical_analysis": "核心变化：上下文管理权从 harness 的固定策略交给模型，工作图承载探索记忆，fold/unfold 令压缩可回滚。255,208 条图操作中 remove/add 比为 0.88x、17.6% 就地修改，报道推测（suggests）这提示模型在主动修剪死路、更新早先结论。编辑推断：图与摘要维护带来额外 token 与误删风险；收益或来自关键发现可查、无效历史及时清走，跨模型有效性待验证。",
+      "deep_dive": [
+        {
+          "heading": "摘要给出的两个痛点",
+          "content": "论文摘要指出既有方法的共同假设——把关键发现留在交互历史里即足以支撑后续决策——并点出两个痛点：上下文噪声持续累积，以及 context compaction 不可逆。Self-Context 的回应是让压缩可逆：history management 用 fold 把交互历史替换为 summary notes，后续决策若依赖被折叠的细节，可用 unfold 恢复原始对话；即便压缩激进，被摘要掉的信息也不会永久丢失。",
+          "ref_ids": [
+            "ref-d7b45d75a6e4",
+            "ref-3640fc02fd6c"
+          ]
+        },
+        {
+          "heading": "实验设置与逐项数字",
+          "content": "评测在 Terminal-Bench 2.1（89 个任务）、BrowseComp-Plus（830 个搜索任务）与 QwenClawBench v1.1（100 个工作任务）上进行，基线为 vanilla harness。作者报告：Qwen3.8-27B 上 macro average 69.8%（+5.7 点），平均轮数由 27.0 降至 20.6；Terminal-Bench 2.1 得 82.0%（+7.8 点）、轮数少 31.8%。报道认为轮数下降会降低推理成本与墙钟时间，但图与摘要维护的额外 token 开销未披露，每任务总成本与墙钟时间是否净下降仍待验证。",
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-abbda4b4b33a"
+          ]
+        },
+        {
+          "heading": "255,208 条操作日志里的行为",
+          "content": "作者分析了 255,208 条图操作：94,441 次删除对 107,571 次新增，remove/add 比为 0.88x；17.6% 的操作就地修改既有节点。报道引述论文称这是在“策展而非囤积”（curating rather than hoarding），并推测（suggests）模型把上下文当作可编辑工作区、剪掉死路并更新早先结论。编辑推断：删除与新增近乎平衡说明图仍在净增长，维护这些操作的 token 成本需与轮数节省一并核算；图数据随代码公开，可自行复核。",
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-abbda4b4b33a"
+          ]
+        },
+        {
+          "heading": "可用资源与复现边界",
+          "content": "随论文公开的包括项目页、开源代码、Hugging Face demo 以及上述图操作数据，arxivsignals 页面亦标记 Code released。时间线上，emergent.sh 称其于 2026-12-02 正式发布，而 AIToolMaps 标注一手来源日期为 2026-11-30，引用日期需谨慎。全部结果来自作者自评、单一 27B 模型，报道也承认要在其他模型与任务上独立复现才能判断普适性。建议验证：先在相同模型上复现 Terminal-Bench 的差值，再量化维护图与摘要的额外 token 开销能否被轮数节省抵消。",
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-3990c524ef64",
+            "ref-d7b45d75a6e4"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到：arxivsignals 的论文摘要与元数据、emergent.sh 与 aiweekly.co 两篇二手报道（关键数字互相一致）、aitoolmaps 的简讯；未获得论文全文（arxiv.org 原页无正文）、完整基线列表、逐任务成绩表与图维护的额外 token 开销数据；作者机构在不同来源标注不一（厦门大学合作机构 vs ntu_singapore 标签），故正文未断言。",
+      "application": "基于开源代码做小规模 A/B：同模型对比 vanilla 与 Self-Context 的成功率、轮数与 token 成本，评估是否引入。",
+      "caveats": "数字均为作者自评、经二手报道转述，仅单一模型与三个 benchmark；未读全文，额外 token 开销与跨模型复现均未知。",
+      "confidence": 0.75,
+      "relevance_tags": [
+        "Agent",
+        "harness",
+        "context management",
+        "long-horizon agents",
+        "LLM memory",
+        "benchmark",
+        "Qwen3.8-27B"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-0e85e24d5d3f",
+          "source_id": "tinyfish-discovery",
+          "url": "https://arxiv.org/html/2612.01681v1",
+          "title": "Graph-Based Context Self-Management for Long-Horizon Agents",
+          "publisher": "arxiv.org",
+          "published_at": null,
+          "retrieved_at": "2026-12-02T22:02:33.589775Z"
+        },
+        {
+          "ref_id": "ref-d7b45d75a6e4",
+          "source_id": "tinyfish-discovery",
+          "url": "https://arxivsignals.io/papers/2612.01681",
+          "title": "Self-Context: Graph-Based Context Self-Management for Long-Horizon Agents",
+          "publisher": "arxivsignals.io",
+          "published_at": "2026-12-02T00:00:00Z",
+          "retrieved_at": "2026-12-02T22:02:33.589496Z"
+        },
+        {
+          "ref_id": "ref-3640fc02fd6c",
+          "source_id": "tinyfish-discovery",
+          "url": "https://emergent.sh/news/self-context-lifts-qwen-agents-5-7-points",
+          "title": "Self-Context Lifts Qwen Agents 5.7 Points, Cuts Turns 23.7%",
+          "publisher": "emergent.sh",
+          "published_at": "2026-12-02T11:28:10Z",
+          "retrieved_at": "2026-12-02T22:02:33.590142Z"
+        },
+        {
+          "ref_id": "ref-3990c524ef64",
+          "source_id": "tinyfish-discovery",
+          "url": "https://aitoolmaps.com/news/2026-12-02/self-context-helps-ai-agents-recover-details-from-long-inter",
+          "title": "Self-Context helps AI agents recover details from long interactions",
+          "publisher": "aitoolmaps.com",
+          "published_at": "2026-12-02T09:45:08Z",
+          "retrieved_at": "2026-12-02T22:02:33.589651Z"
+        },
+        {
+          "ref_id": "ref-abbda4b4b33a",
+          "source_id": "tinyfish-discovery",
+          "url": "https://aiweekly.co/alerts/self-context-plug-in-pushes-qwen-agents-to-82-on-terminal-bench",
+          "title": "Self-Context plug-in pushes Qwen agents to 82% on Terminal-Bench",
+          "publisher": "aiweekly.co",
+          "published_at": "2026-12-02T10:59:42Z",
+          "retrieved_at": "2026-12-02T22:02:33.590012Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-d7b45d75a6e4",
+            "ref-3640fc02fd6c"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-abbda4b4b33a"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-abbda4b4b33a",
+            "ref-3640fc02fd6c"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-3640fc02fd6c",
+            "ref-abbda4b4b33a"
+          ]
+        }
+      ]
+    }
+  ],
+  "trends": [
+    {
+      "summary": "MCP 向功能与安全两侧同步扩展：Anthropic 于 2026-11-24 为 Claude 与 Claude Code 推出 Skills over MCP（public beta）及 GA 的 Tasks、Elicitation，基于 2026-07-28 版协议；据单一作者帖子，Code Mode 已在 OpenCode 2.0、Claude Code、OpenAI Codex、Pi、Factory Droid 默认化（无官方文档佐证）；据 SecureW2 博客转述，2026-07-28 规范修订弃用 RFC 7591 并移除协议级 session 与 Mcp-Session-Id 头；Red Hat 于 2026-12-02 介绍 MCP gateway 集成 NeMo Guardrails，转发前检查工具调用参数、回传前检查响应内容。",
+      "ref_ids": [
+        "ref-e9aad8634d3d",
+        "ref-f454ac60a522",
+        "ref-12f7367227ef",
+        "ref-adf63f298d50"
+      ]
+    },
+    {
+      "summary": "自动化评测的表面分数可信度受到多方数据质疑：Red Hat 第一方自测中，担任 judge 的 Gemma 4 31B 在 1,237 次评估里与后端证据分歧 668 次（54%，误记 434 次、漏判 234 次）；dev.to 评测指南提醒 per-step faithfulness 分数看起来没问题不等于轨迹正确；Hugging Face 博客（作者含 benchmark 构建方）为 Open ASR 榜加入 Critical Token Entity Match，因 WER 同约 10% 的 Whisper large-v3 与 Parakeet TDT 0.6B v3 实体匹配相差 8.5 个百分点（87.31% 对 78.81%）。",
+      "ref_ids": [
+        "ref-459b268c29da",
+        "ref-25d1755fd370",
+        "ref-d3e9b6688315"
+      ]
+    },
+    {
+      "summary": "不改模型权重的 harness 与工具接入工程出现作者自报的量化收益：Self-Context 在 Qwen3.8-27B 上 Terminal-Bench 2.1、BrowseComp-Plus、QwenClawBench v1.1 三任务 macro average +5.7 点、平均轮数降 23.7%；GLIMPSE 把 RAG 管线的 dense retriever 放进工具闭环后，GeoPlan-Bench 执行准确率从 26.6% 升至 88.8%。两者均为单一模型或单一 benchmark 上的作者自报，未经独立复现，也无与更换模型收益的对照。",
+      "ref_ids": [
+        "ref-3640fc02fd6c",
+        "ref-abbda4b4b33a",
+        "ref-a332e6df6bd2"
+      ]
+    },
+    {
+      "summary": "推理需求与算力供给同步扩张（编辑推断，无直接因果证据）：OpenAI 报告 2026-04-20 至 2026-11-22 活跃企业用户对前沿推理模型的周均请求增长 3.5 倍（ChatGPT Business/Enterprise 自报数据）；AWS 在 re:Invent 2026 宣布 Trainium 4 于 2027 年下半年量产、FP4 算力为上一代 Trainium 3 的 10 倍，并称计划未来两年新增 200 万块 Nvidia GPU。",
+      "ref_ids": [
+        "ref-10586e23bb89",
+        "ref-78e83aef550c"
+      ]
+    }
+  ],
+  "briefing": {
+    "headline": "MCP 功能与安全治理并进；Agent 评测分数可信度存疑，harness 工程收益待复现",
+    "takeaway": "MCP 在功能与安全两侧同步扩展：Anthropic 于 2026-11-24 为 Claude 与 Claude Code 推出 GA 的 Tasks、Elicitation 和 public beta 的 Skills over MCP（后者限 Claude Code v2.1.331+、不支持 cloud sessions 等环境）；Code Mode 在多个 coding agent harness 默认化仅为单一作者说法；安全侧有 2026-07-28 OAuth 规范修订（据博客转述）与 Red Hat 网关内容检查。评测端，Red Hat 第一方自测中 Gemma 4 31B judge 与后端证据分歧 54%，judge 结论宜以后端证据核对（编辑推断）；检索端，OpenRouter 单一大目录实测仅支持为含精确标识符的查询引入 BM25 hybrid，不宜普适化；harness 工程收益（Self-Context 在 Qwen3.8-27B 上 +5.7 点）均为作者自报，且无与更换模型收益的对照数据。",
+    "actions": [
+      "按 2026-07-28 MCP 规范评估接入 Tasks、Elicitation 与 outputSchema；Skills over MCP 仍为 public beta（不支持 cloud sessions、claude -p、GitHub Actions、Agent SDK，HIPAA 与 ZDR 组织不可用），建议小范围试用",
+      "Agent 安全评估保留后端证据判定，并在网关层检查工具调用参数与响应内容（可参照 Red Hat MCP gateway 集成 NeMo Guardrails 的公开做法）",
+      "建议验证：在含精确标识符（如 SKU）的检索场景加 BM25 hybrid，并按生产 golden set 每周刷新评测"
+    ],
+    "read_minutes": 15
+  },
+  "source_stats": {
+    "raw_candidates": 67,
+    "shortlist": 16,
+    "sources": 5,
+    "coverage": {
+      "discovery": {
+        "queries": [
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") new research methods replication benchmark findings",
+            "lane": "research",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") open source tools release implementation deployment experience",
+            "lane": "engineering",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") product API pricing licensing availability changes",
+            "lane": "ecosystem",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") independent evaluation limitations security incident technical debate",
+            "lane": "discussion",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "Model Context Protocol MCP new spec ecosystem adoption",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "MCP 协议 智能体 生态 最新进展",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "LLM agent evaluation benchmark agentic leaderboard",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "大模型 智能体 评测 基准 最新结果",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "agentic RAG retrieval augmented generation production lessons",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "RAG 检索增强生成 企业落地 实践案例",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "Model Context Protocol specification update skills/list skills/get resources/directory/read stateless sessions",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "AWS Trainium3 UltraServer GLM-5.3 InferenceX GB300 Bedrock Chinese models",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "OpenAI Salesforce expanded partnership ChatGPT dots plugin workflows",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "Self-Context agent working memory Qwen benchmark 5.7 points fewer turns",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          }
+        ],
+        "followups": [
+          {
+            "seed_id": "s10",
+            "query": "Model Context Protocol specification update skills/list skills/get resources/directory/read stateless sessions",
+            "language": "en",
+            "purpose": "现有证据仅为第三方博客；需对照Anthropic官方规范与changelog，确认新增Skills接口及无状态会话变更（s12提及）的确切定义、向后兼容性与弃用时间表"
+          },
+          {
+            "seed_id": "s22",
+            "query": "AWS Trainium3 UltraServer GLM-5.3 InferenceX GB300 Bedrock Chinese models",
+            "language": "en",
+            "purpose": "36氪为转述来源；需核实AWS官方公告中Trainium3 UltraServer对比GB300的基准测试条件与数字口径，以及新登陆Bedrock的五个中国模型名单与上线状态"
+          },
+          {
+            "seed_id": "s4",
+            "query": "OpenAI Salesforce expanded partnership ChatGPT dots plugin workflows",
+            "language": "en",
+            "purpose": "核实官方公告细节：更新后的Salesforce插件具体支持哪些销售/营销工作流、dots在其中的角色、上线范围与企业数据权限限制，并确认与dots向Plus用户全球推送（s7）的关系"
+          },
+          {
+            "seed_id": "s14",
+            "query": "Self-Context agent working memory Qwen benchmark 5.7 points fewer turns",
+            "language": "en",
+            "purpose": "来源为新闻聚合站点；需找到原始论文或代码仓库，核实提升5.7分与减少23.7%轮次所用的基准、对照设置与可复现性"
+          }
+        ],
+        "limitations": [],
+        "found_by_type": {
+          "news": 107,
+          "paper": 7,
+          "github": 3,
+          "blog": 23
+        },
+        "undated_leads": 88,
+        "page_fetch": [
+          {
+            "url": "https://www.facebook.com/Redisinc/posts/every-vendor-claims-the-best-accuracy-none-of-them-agree-on-how-to-measure-it-we/1653247653500921",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://arxiv.org/html/2602.13377",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://papers.cool/arxiv/cs.SE",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://github.com/yzhao062/awesome-auditable-ai",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://huggingface.co/papers?q=terminal+agent",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://ai.jmir.org/2026/1/e99121",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://medium.com/@inamdaraditya/your-rag-system-found-the-right-documents-it-still-couldnt-find-the-answer-40f96d5af31c",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.verasight.io/about",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.accessallgpt.com/evidence",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://emergent.sh/news/self-context-lifts-qwen-agents-5-7-points",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://thenewstack.io/deployment-throughput-shows-where-ai-coding-gains-stall",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://maven.com/p/4abd79",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.instagram.com/reel/Dgaa2m5gCBN",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://pypi.org/project/openviking",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://strandsagents.com/blog/introducing-strands-stash",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://bytechap.com/blog/cubebot-brings-persistent-sandboxed-ai-agents-to-self-hosted-infrastructure",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://cloud.google.com/blog/topics/ai-infrastructure/whats-new-in-ai-infrastructure-this-month",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://arxiv.org/html/2612.01434v1",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.facebook.com/AWSStartUps/videos/every-agent-deserves-a-computer/1049067418202550",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://dev.to/avazbek22/meet-devprojex-the-repomix-alternative-that-beats-claude-codes-own-tools-on-tokens-accuracy-and-226k",
+            "status": "failed",
+            "error": "CollectionError"
+          }
+        ]
+      },
+      "eligible_by_type": {
+        "blog": 14,
+        "news": 49,
+        "paper": 3,
+        "github": 1
+      },
+      "shortlist_by_type": {
+        "news": 12,
+        "blog": 9,
+        "paper": 3,
+        "github": 1
+      },
+      "selected_by_type": {
+        "news": 9,
+        "blog": 4,
+        "paper": 3
+      },
+      "excluded_reasons": {
+        "不在本次阅读时间范围内": 1981,
+        "预发布版本，稳定版优先": 2
+      },
+      "editor_rejections": [
+        {
+          "raw_item_id": "f6eaa54c2dad0530de4dddab0b76bdfb86f630ad1d356551c6c17cf10736f436",
+          "reason": "线索信息量过低"
+        },
+        {
+          "raw_item_id": "aed7794eb71ee09b183d0649d8407597bb4eca7c744452124637413ec4a3ca4e",
+          "reason": "营销展示合集，无技术增量"
+        },
+        {
+          "raw_item_id": "69f2cc51a08bfdc7054408ae306d6e1a315b004b28097ab3bb3cc685db12eb0f",
+          "reason": "与近期Workspace条款报道重复"
+        },
+        {
+          "raw_item_id": "bbede9c2bb280cb09fa3b7ffebf373e6cce5ce2b1e0fefe28ef0fee1dddae0fb",
+          "reason": "与e21同一公告，择一保留"
+        },
+        {
+          "raw_item_id": "6a4a91ba0d2d0291fafaf33e40d37a990ec2c519bf50dec6c4787dffd374ac2c",
+          "reason": "用户福祉研究，偏离主题"
+        },
+        {
+          "raw_item_id": "a47b255b5186475f404df9eb441eba736994d9e69e9faa5c81908ed27c899296",
+          "reason": "入门科普，与e14/e21重叠"
+        },
+        {
+          "raw_item_id": "1918c6ef867aa7729b51babdd519db700b9e6f7edf9d8c136f7b9ea0d0583d2a",
+          "reason": "线索价值低，与e02重叠"
+        },
+        {
+          "raw_item_id": "5b012fb4c6178581ddcfb1128711892c96e8c20b55c18ad395d50139b3517ea2",
+          "reason": "线索证据薄，核心被e02覆盖"
+        },
+        {
+          "raw_item_id": "8b540f47f8f2139423f9d98361a87b21c7ef5895bde9fbe18b4547fbdc54bd2b",
+          "reason": "商业合作，技术增量少"
+        }
+      ],
+      "scope_note": "仅检查本次已搜索和采集的覆盖，不能证明互联网热点无遗漏。"
+    },
+    "practice": {
+      "window_days": 7,
+      "queries": [
+        {
+          "query": "\"Agent Skills\" SKILL.md implementation workflow repository test",
+          "lane": "skill",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "\"Model Context Protocol\" production deployment authentication security",
+          "lane": "mcp",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "site:github.com \"MCP server\" installation configuration tools",
+          "lane": "mcp",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "\"AI coding agent\" testing code review CI workflow repository",
+          "lane": "ai_coding",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "\"AI agent\" evaluation observability production failure postmortem",
+          "lane": "agent_workflow",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "RAG agent production benchmark latency cost implementation case study",
+          "lane": "rag_eval",
+          "status": "ok",
+          "count": 10
+        }
+      ],
+      "registry": {
+        "returned": 200,
+        "unique_with_repository": 55,
+        "skipped_without_repository": 114,
+        "status": "ok",
+        "candidates": 55
+      },
+      "repository_verification": {
+        "attempted": 8,
+        "verified": 7,
+        "failed": 1
+      },
+      "page_fetch": [
+        {
+          "url": "https://skills-hub.ai/skills/github-copilot-suggest-awesome-github-copilot-skills",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://isaac-sim.github.io/IsaacLab/main/source/developer-tools/agent_skills.html",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://zread.ai/addyosmani/agent-skills",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://docs.langchain.com/langsmith/python/managed-deep-agents-skills",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://incrypted.com/en/what-are-skills-ai-agents",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://securew2.com/blog/mcp-server-oauth",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://www.scalekit.com/enterprise-mcp-patterns",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://developers.cloudflare.com/agents/model-context-protocol/guides/migrate-to-mcp-sdk-v2",
+          "status": "failed",
+          "error": "CollectionError"
+        }
+      ],
+      "limitations": [
+        "MCP Registry 本次最多读取 200 条更新"
+      ],
+      "discovered": 111,
+      "qualification": {
+        "leads": 94,
+        "qualified": 2,
+        "rejected": {
+          "案例缺少工作流、结果或限制": 86,
+          "研究论文不直接充当工程实践": 5,
+          "缺少安装、配置或示例": 1
+        },
+        "stale_disqualified": 76,
+        "history_duplicates": 0
+      }
+    },
+    "skill_radar": {
+      "enabled": true,
+      "scope": "tech_and_agent",
+      "recorded": true,
+      "platform": "skills.sh",
+      "candidate_pool_size": 1200,
+      "excluded_count": 1015,
+      "limitations": []
+    },
+    "generation_fallbacks": [],
+    "generation_models": [
+      "glm-5.4",
+      "typesafe/jev-1.14-20261014"
+    ]
+  },
+  "quality_report": {
+    "passed": true,
+    "hard_failures": [],
+    "warnings": [
+      "3 条搜索线索缺少可核验发布日期",
+      "来源正文状态未确认: https://arxiv.org/html/2612.01434v1",
+      "来源正文状态未确认: https://arxiv.org/html/2612.01681v1",
+      "Critic 仍有 10 项声明需要人工核验",
+      "Critic 提醒：[item-c1e2ea4171c25998947040930891a6b2] key_facts第1条称“三者基于2026-07-28版MCP协议”，而原文为“All of them sit on the 2026-07-28 revision”且置于四项特性列表之后，是否包含File Uploads并不明确；将范围收窄为“三者”缺乏依据，建议按原文表述或注明歧义。",
+      "Critic 提醒：[item-c1e2ea4171c25998947040930891a6b2] technical_analysis“Tasks选纯轮询而非推送”把Claude Code客户端行为上升为Tasks的协议设计：原文只说Claude Code只用tasks/get、tasks/update、tasks/cancel且不使用task notifications（暗示协议层定义了通知机制）；deep_dive中的归属正确，此处应改为“Claude Code仅轮询”。",
+      "Critic 提醒：[item-c1e2ea4171c25998947040930891a6b2] technical_analysis中“机密只经URL模式在开发者页面输入、不进入对话上下文”未加“据文章转述规范、未核对原文”限定，与key_facts第3条及deep_dive《Elicitation》节的措辞不一致；单一第三方转述的规范级表述应统一标注来源层级。",
+      "Critic 提醒：[item-c1e2ea4171c25998947040930891a6b2] deep_dive《File Uploads的流程与前置条件》将两段式流程直接归给“连接器文档”，但实际只读到aicodex.to对该文档的转述；同段对files仓库已注明“未获仓库原文”，此处应同样标注为转述。",
+      "Critic 提醒：[item-c1e2ea4171c25998947040930891a6b2] 重复：deep_dive《Tasks的状态机、轮询与版本门槛》整段复述key_facts第2条已有的250–30000ms钳制、缺省2000ms与云会话降频内容，technical_analysis又重复“至少保留一小时”；建议deep dive仅保留状态机、taskId约束、poll-only方法集与版本门槛等新增信息。",
+      "Critic 提醒：[item-0e0a81ec94415fe5a391a3063e72556f] summary与evidence_note称“jxxy.net 2026-12-02转载”，但source的published_at为整点占位值（2026-12-02T00:00:00Z）且页面“更新时间”字段为空，转载日期仅具弱支持；建议改用“2026-12-02检索可见”一类表述。",
+      "Critic 提醒：[item-0e0a81ec94415fe5a391a3063e72556f] why_it_matters“Events与Tasks让常驻智能体成为可能”以既成事实口吻陈述，但按同一来源Events仍处测试阶段；应标注为作者对beta阶段扩展的方向性主张。",
+      "Critic 提醒：[item-0e0a81ec94415fe5a391a3063e72556f] key_facts第3条（Skills over MCP以公开测试推出、摘要变更后客户端自动拉取）未加“据作者称”限定，与第1、2、4条的标注方式不一致；该信息来自jxxy.net转载的单一作者文章，未见Anthropic公告原文（虽有另一条目旁证，仍属转述）。",
+      "Critic 提醒：[item-0e0a81ec94415fe5a391a3063e72556f] 重复：deep_dive《Skills over MCP的上下文生命周期》开头复述key_facts第3条的skill:// URI、frontmatter、SHA-256清单与自动拉取新版，仅连接时skills/list、需要时resources/read/skills/get及本地缓存两步为新增信息；建议压缩重复部分。",
+      "Critic 提醒：[item-0e0a81ec94415fe5a391a3063e72556f] evidence_note称原文为“X长帖”，所供页面仅给出x.com状态链接与原文发布日期2026-11-26，“长帖”这一形式无法从证据核实（轻微）。",
+      "内容包含类似凭据的技术示例，请人工核验",
+      "部分趋势没有两个独立来源"
+    ],
+    "metrics": {
+      "item_count": 16,
+      "body_success_rate": 0.875,
+      "clue_item_count": 2,
+      "event_duplicate_rate": 0.0
+    },
+    "checked_at": "2026-12-02T22:35:53.801707+00:00"
+  },
+  "skill_radar": {
+    "recorded_at": "2026-12-02T22:03:14.564666Z",
+    "scope": "tech_and_agent",
+    "platform": "skills.sh",
+    "candidate_pool_size": 1200,
+    "excluded_count": 1015,
+    "top_cumulative": {
+      "skill_key": "vercel-labs/skills/find-skills",
+      "name": "find-skills",
+      "source": "vercel-labs/skills",
+      "url": "https://www.skills.sh/vercel-labs/skills/find-skills",
+      "platform": "skills.sh",
+      "category": "agent_core",
+      "is_official": true,
+      "description": "帮助用户发现并安装 Agent Skill,当询问“如何做某事”或“有没有能做某事的 skill”时触发。",
+      "metric_name": "累计安装量",
+      "metric_value": 4647160,
+      "cumulative_installs": 4647160,
+      "daily_growth": 17048,
+      "stars": null
+    },
+    "top_daily_growth": {
+      "skill_key": "uxpilot-ai/frontend-design-skill/ui-design",
+      "name": "ui-design",
+      "source": "uxpilot-ai/frontend-design-skill",
+      "url": "https://www.skills.sh/uxpilot-ai/frontend-design-skill/ui-design",
+      "platform": "skills.sh",
+      "category": "coding",
+      "is_official": false,
+      "description": "在动手开发前先设计真实 UI 界面,再将其实现到用户代码中,适用于设计、重设计或改进页面外观。",
+      "metric_name": "过去 24h 新增安装",
+      "metric_value": 32670,
+      "cumulative_installs": 239443,
+      "daily_growth": 32670,
+      "stars": null
+    },
+    "top_cumulative_list": [
+      {
+        "skill_key": "vercel-labs/skills/find-skills",
+        "name": "find-skills",
+        "source": "vercel-labs/skills",
+        "url": "https://www.skills.sh/vercel-labs/skills/find-skills",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": true,
+        "description": "帮助用户发现并安装 Agent Skill,当询问“如何做某事”或“有没有能做某事的 skill”时触发。",
+        "metric_name": "累计安装量",
+        "metric_value": 4647160,
+        "cumulative_installs": 4647160,
+        "daily_growth": 17048,
+        "stars": null
+      },
+      {
+        "skill_key": "vercel-labs/agent-browser/agent-browser",
+        "name": "agent-browser",
+        "source": "vercel-labs/agent-browser",
+        "url": "https://www.skills.sh/vercel-labs/agent-browser/agent-browser",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": true,
+        "description": "面向 AI agent 的浏览器自动化 CLI,可导航网页、填写表单、点击按钮和截屏。",
+        "metric_name": "累计安装量",
+        "metric_value": 1826238,
+        "cumulative_installs": 1826238,
+        "daily_growth": 19852,
+        "stars": null
+      },
+      {
+        "skill_key": "designed-by-ai/skills/design-mobile-apps",
+        "name": "design-mobile-apps",
+        "source": "designed-by-ai/skills",
+        "url": "https://www.skills.sh/designed-by-ai/skills/design-mobile-apps",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": false,
+        "description": "用 Sleek 设计移动应用界面并编辑 Sleek 项目,再以 React Native 或 HTML 实现设计。",
+        "metric_name": "累计安装量",
+        "metric_value": 1778535,
+        "cumulative_installs": 1778535,
+        "daily_growth": 22084,
+        "stars": null
+      },
+      {
+        "skill_key": "mattpocock/skills/grill-me",
+        "name": "grill-me",
+        "source": "mattpocock/skills",
+        "url": "https://www.skills.sh/mattpocock/skills/grill-me",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "通过不留情面的连环追问访谈,打磨并锐化用户的计划或设计方案。",
+        "metric_name": "累计安装量",
+        "metric_value": 1652011,
+        "cumulative_installs": 1652011,
+        "daily_growth": 6259,
+        "stars": null
+      },
+      {
+        "skill_key": "anthropics/skills/frontend-design",
+        "name": "frontend-design",
+        "source": "anthropics/skills",
+        "url": "https://www.skills.sh/anthropics/skills/frontend-design",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "在构建新 UI 或重塑现有 UI 时提供独特而有意图的视觉设计指导,涵盖美学方向与字体排版。",
+        "metric_name": "累计安装量",
+        "metric_value": 1200721,
+        "cumulative_installs": 1200721,
+        "daily_growth": 4901,
+        "stars": null
+      },
+      {
+        "skill_key": "uizze.sh/ui-taste",
+        "name": "ui-taste",
+        "source": "uizze.sh",
+        "url": "https://www.skills.sh/uizze.sh/ui-taste",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": false,
+        "description": "",
+        "metric_name": "累计安装量",
+        "metric_value": 1168513,
+        "cumulative_installs": 1168513,
+        "daily_growth": 214,
+        "stars": null
+      },
+      {
+        "skill_key": "open.feishu.cn/lark-doc",
+        "name": "lark-doc",
+        "source": "open.feishu.cn",
+        "url": "https://www.skills.sh/open.feishu.cn/lark-doc",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": false,
+        "description": "",
+        "metric_name": "累计安装量",
+        "metric_value": 962607,
+        "cumulative_installs": 962607,
+        "daily_growth": 3727,
+        "stars": null
+      },
+      {
+        "skill_key": "vercel-labs/agent-skills/vercel-react-best-practices",
+        "name": "vercel-react-best-practices",
+        "source": "vercel-labs/agent-skills",
+        "url": "https://www.skills.sh/vercel-labs/agent-skills/vercel-react-best-practices",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "来自 Vercel Engineering 的 React 与 Next.js 性能优化指南,用于编写、审查或重构相关代码。",
+        "metric_name": "累计安装量",
+        "metric_value": 954570,
+        "cumulative_installs": 954570,
+        "daily_growth": 3872,
+        "stars": null
+      },
+      {
+        "skill_key": "leonxlnx/taste-skill/design-taste-frontend",
+        "name": "design-taste-frontend",
+        "source": "leonxlnx/taste-skill",
+        "url": "https://www.skills.sh/leonxlnx/taste-skill/design-taste-frontend",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "tasteskill v2 反千篇一律的前端 Skill,基于对 247 个精选画廊网站的研究提炼网站艺术指导。",
+        "metric_name": "累计安装量",
+        "metric_value": 856783,
+        "cumulative_installs": 856783,
+        "daily_growth": 4706,
+        "stars": null
+      },
+      {
+        "skill_key": "microsoft/azure-skills/azure-deploy",
+        "name": "azure-deploy",
+        "source": "microsoft/azure-skills",
+        "url": "https://www.skills.sh/microsoft/azure-skills/azure-deploy",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "为已具备 .azure/deployment-plan.md 和基础设施文件的就绪应用执行 Azure 部署。",
+        "metric_name": "累计安装量",
+        "metric_value": 802494,
+        "cumulative_installs": 802494,
+        "daily_growth": 9391,
+        "stars": null
+      }
+    ],
+    "top_daily_growth_list": [
+      {
+        "skill_key": "uxpilot-ai/frontend-design-skill/ui-design",
+        "name": "ui-design",
+        "source": "uxpilot-ai/frontend-design-skill",
+        "url": "https://www.skills.sh/uxpilot-ai/frontend-design-skill/ui-design",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "在动手开发前先设计真实 UI 界面,再将其实现到用户代码中,适用于设计、重设计或改进页面外观。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 32670,
+        "cumulative_installs": 239443,
+        "daily_growth": 32670,
+        "stars": null
+      },
+      {
+        "skill_key": "flowkit-labs/skills/website-builder",
+        "name": "website-builder",
+        "source": "flowkit-labs/skills",
+        "url": "https://www.skills.sh/flowkit-labs/skills/website-builder",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": false,
+        "description": "根据自然语言简报构建并预览可托管的企业网站,适用于首页、落地页、服务展示或作品集。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 14850,
+        "cumulative_installs": 317237,
+        "daily_growth": 14850,
+        "stars": null
+      },
+      {
+        "skill_key": "microsoft/azure-skills/azure-kubernetes",
+        "name": "azure-kubernetes",
+        "source": "microsoft/azure-skills",
+        "url": "https://www.skills.sh/microsoft/azure-skills/azure-kubernetes",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "规划、创建并配置生产级 Azure Kubernetes Service (AKS) 集群,涵盖 Day-0 检查清单与 SKU 选择。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 9392,
+        "cumulative_installs": 669078,
+        "daily_growth": 9392,
+        "stars": null
+      },
+      {
+        "skill_key": "mattpocock/skills/grilling",
+        "name": "grilling",
+        "source": "mattpocock/skills",
+        "url": "https://www.skills.sh/mattpocock/skills/grilling",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "就用户的计划、决策或想法进行穷追猛问,适合想压力测试思路或使用 grill 触发词时。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 6780,
+        "cumulative_installs": 1212287,
+        "daily_growth": 6780,
+        "stars": null
+      },
+      {
+        "skill_key": "vercel-labs/agent-skills/web-design-guidelines",
+        "name": "web-design-guidelines",
+        "source": "vercel-labs/agent-skills",
+        "url": "https://www.skills.sh/vercel-labs/agent-skills/web-design-guidelines",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": true,
+        "description": "依据 Web Interface Guidelines 审查 UI 代码,用于评审 UI、检查可访问性或审计设计时。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 5032,
+        "cumulative_installs": 935638,
+        "daily_growth": 5032,
+        "stars": null
+      },
+      {
+        "skill_key": "open.feishu.cn/lark-shared",
+        "name": "lark-shared",
+        "source": "open.feishu.cn",
+        "url": "https://www.skills.sh/open.feishu.cn/lark-shared",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": false,
+        "description": "",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 3749,
+        "cumulative_installs": 962176,
+        "daily_growth": 3749,
+        "stars": null
+      },
+      {
+        "skill_key": "beltsh/superpowers/agent-tools",
+        "name": "agent-tools",
+        "source": "beltsh/superpowers",
+        "url": "https://www.skills.sh/beltsh/superpowers/agent-tools",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": false,
+        "description": "通过 inference.sh CLI 运行图像生成、视频创作、LLM、搜索、3D 等 AI 应用,支持 FLUX、Veo、Gemini 等模型。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 3710,
+        "cumulative_installs": null,
+        "daily_growth": 3710,
+        "stars": null
+      },
+      {
+        "skill_key": "emilkowalski/skills/learn-taste",
+        "name": "learn-taste",
+        "source": "emilkowalski/skills",
+        "url": "https://www.skills.sh/emilkowalski/skills/learn-taste",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": false,
+        "description": "将会话中的设计修正及其原因沉淀为规则,写入 DESIGN.md、项目 Skill 或 lint 检查。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 2417,
+        "cumulative_installs": null,
+        "daily_growth": 2417,
+        "stars": null
+      },
+      {
+        "skill_key": "prisma/skills/prisma-client-api",
+        "name": "prisma-client-api",
+        "source": "prisma/skills",
+        "url": "https://www.skills.sh/prisma/skills/prisma-client-api",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "Prisma Client API 参考,涵盖模型查询、过滤器、操作符与客户端方法,编写数据库查询时使用。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 2319,
+        "cumulative_installs": 462544,
+        "daily_growth": 2319,
+        "stars": null
+      },
+      {
+        "skill_key": "google/agents-cli/google-agents-cli-publish",
+        "name": "google-agents-cli-publish",
+        "source": "google/agents-cli",
+        "url": "https://www.skills.sh/google/agents-cli/google-agents-cli-publish",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "将已部署的 agent 注册到 Gemini Enterprise 与 Agent Registry,当用户想发布 agent 到该平台时使用。",
+        "metric_name": "过去 24h 新增安装",
+        "metric_value": 2264,
+        "cumulative_installs": 610139,
+        "daily_growth": 2264,
+        "stars": null
+      }
+    ],
+    "top_emerging": {
+      "skill_key": "prisma/skills/prisma-database-setup",
+      "name": "prisma-database-setup",
+      "source": "prisma/skills",
+      "url": "https://www.skills.sh/prisma/skills/prisma-database-setup",
+      "platform": "skills.sh",
+      "category": "coding",
+      "is_official": true,
+      "description": "prisma-orm-setup 的已弃用兼容名称,仅在用户或既有集成显式调用它时才选用。",
+      "metric_name": "新锐单日飙升",
+      "metric_value": 56,
+      "cumulative_installs": 460163,
+      "daily_growth": 56,
+      "stars": null
+    },
+    "limitations": []
+  }
+}
