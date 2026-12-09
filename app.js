@@ -12,13 +12,14 @@
   const categoryOf=item=>item.editorial_section==="ai_practice"?"practice":item.type==="product"?"news":item.type;
   const practiceKinds={skill:"Skill",mcp:"MCP",skill_mcp:"Skill + MCP",ai_coding:"AI coding",agent_workflow:"Agent workflow",rag_eval:"RAG / eval"};
   const skillCategories={coding:"Coding",agent_core:"Agent 核心",engineering_productivity:"工程生产力"};
-  function renderSkillBoard(title,subtitle,items,mode){
+  const platformLabels={"skills.sh":"skills.sh",github:"GitHub","clawhub.ai":"ClawHub"};
+  function renderSkillBoard(title,subtitle,items,mode,emptyText){
     const board=el("section",undefined,"skill-board skill-board-"+mode);
     const head=el("div",undefined,"skill-board-head");
     head.append(el("h3",title),el("span",subtitle,"skill-board-sub"));
     board.append(head);
     if(!items.length){
-      board.append(el("p","暂无符合条件的数据","skill-empty"));
+      board.append(el("p",emptyText||"暂无符合条件的数据","skill-empty"));
       return board;
     }
     const list=el("ol",undefined,"skill-rank-list");
@@ -30,6 +31,8 @@
       titleRow.append(link(e.name||e.skill_key,e.url));
       titleRow.append(el("span",skillCategories[e.category]||e.category,"skill-tag"));
       if(e.is_official)titleRow.append(el("span","Official","skill-official"));
+      if(e.repo_url&&e.repo_url!==e.url){const gh=link("GitHub",e.repo_url);gh.className="skill-repo";titleRow.append(gh);}
+      if(e.stars!=null&&e.platform!=="github"){titleRow.append(el("span",`⭐ ${Number(e.stars).toLocaleString()}`,"skill-stars"));}
       main.append(titleRow,el("div",e.source||"","skill-source"));
       if(e.description)main.append(el("p",e.description,"skill-desc"));
       const metrics=el("div",undefined,"skill-rank-metrics");
@@ -51,30 +54,82 @@
     if(!box||!cards||!meta)return false;
     cards.replaceChildren();
     if(emergingBox){emergingBox.replaceChildren();emergingBox.hidden=true;}
+    const rawBoards=Array.isArray(radar?.boards)&&radar.boards.length?radar.boards:null;
     const cumList=Array.isArray(radar?.top_cumulative_list)&&radar.top_cumulative_list.length
       ?radar.top_cumulative_list
       :(radar?.top_cumulative?[radar.top_cumulative]:[]);
     const growthList=Array.isArray(radar?.top_daily_growth_list)&&radar.top_daily_growth_list.length
       ?radar.top_daily_growth_list
       :(radar?.top_daily_growth?[radar.top_daily_growth]:[]);
-    if(!radar||(!cumList.length&&!growthList.length)){box.hidden=true;meta.textContent="";return false;}
+    const boards=rawBoards||((cumList.length||growthList.length)?[{
+      platform:radar.platform||"skills.sh",
+      label:platformLabels[radar.platform]||radar.platform||"skills.sh",
+      top_cumulative_list:cumList,
+      top_daily_growth_list:growthList,
+      top_emerging:radar.top_emerging||null
+    }]:[]);
+    if(!radar||!boards.length){box.hidden=true;meta.textContent="";return false;}
     box.hidden=false;
     const scopeLabel=radar.scope==="coding_only"?"仅 Coding 开发":"Coding + Agent 核心/工程生产力";
-    meta.textContent=`${radar.platform||"skills.sh"} · ${scopeLabel} · 同源去重、过滤营销并排除累计榜重复`;
-    cards.append(
-      renderSkillBoard("累计热度最高",`Top ${cumList.length}`,cumList,"cumulative"),
-      renderSkillBoard("过去一天增量最高",`Top ${growthList.length}`,growthList,"growth")
-    );
-    const emerging=radar.top_emerging;
-    if(emergingBox&&emerging&&typeof emerging==="object"&&!growthList.some(item=>item.skill_key===emerging.skill_key)){
-      emergingBox.hidden=false;
-      emergingBox.append(
-        el("span","新锐单日飙升","skill-badge"),
-        link(emerging.name||emerging.skill_key,emerging.url),
-        el("span",`(${emerging.source||""}) · +${Number(emerging.metric_value||0).toLocaleString()} ${emerging.metric_name||""}`,"skill-emerging-stat")
-      );
-      if(emerging.description)emergingBox.append(el("p",emerging.description,"skill-emerging-desc"));
-    }
+    meta.textContent=`${radar.platform||"skills.sh"} · ${scopeLabel} · 分平台翻页查看 · 同源去重、过滤营销并排除累计榜重复`;
+    const renderPage=(pageIdx)=>{
+      const idx=Math.max(0,Math.min(boards.length-1,pageIdx));
+      const b=boards[idx];
+      const bcum=Array.isArray(b.top_cumulative_list)?b.top_cumulative_list:[];
+      const bgrowth=Array.isArray(b.top_daily_growth_list)?b.top_daily_growth_list:[];
+      cards.replaceChildren();
+      if(boards.length>1){
+        cards.className="skill-radar-paged";
+        const pager=el("div",undefined,"skill-pager");
+        const tabs=el("div",undefined,"skill-tabs");
+        tabs.setAttribute("role","tablist");
+        tabs.setAttribute("aria-label","Skill 榜单来源");
+        boards.forEach((item,i)=>{
+          const btn=el("button",item.label||platformLabels[item.platform]||item.platform,i===idx?"skill-tab active":"skill-tab");
+          btn.type="button";
+          btn.setAttribute("role","tab");
+          btn.setAttribute("aria-selected",String(i===idx));
+          btn.onclick=()=>renderPage(i);
+          tabs.append(btn);
+        });
+        const nav=el("div",undefined,"skill-page-nav");
+        const prev=el("button","← 上一榜","skill-page-btn");
+        prev.type="button";prev.disabled=idx===0;prev.onclick=()=>renderPage(idx-1);
+        const pos=el("span",`${idx+1} / ${boards.length}`,"skill-page-pos");
+        const next=el("button","下一榜 →","skill-page-btn");
+        next.type="button";next.disabled=idx===boards.length-1;next.onclick=()=>renderPage(idx+1);
+        nav.append(prev,pos,next);
+        pager.append(tabs,nav);
+        const grid=el("div",undefined,"skill-radar-boards");
+        grid.append(
+          renderSkillBoard("累计热度最高",`Top ${bcum.length}`,bcum,"cumulative"),
+          renderSkillBoard("过去一天增量最高",`Top ${bgrowth.length}`,bgrowth,"growth","暂无前日快照或新增条目，下次采集起自动计算")
+        );
+        cards.append(pager,grid);
+      }else{
+        cards.className="skill-radar-boards";
+        cards.append(
+          renderSkillBoard("累计热度最高",`Top ${bcum.length}`,bcum,"cumulative"),
+          renderSkillBoard("过去一天增量最高",`Top ${bgrowth.length}`,bgrowth,"growth","暂无前日快照或新增条目，下次采集起自动计算")
+        );
+      }
+      if(emergingBox){
+        emergingBox.replaceChildren();
+        const emerging=b.top_emerging||(idx===0?radar.top_emerging:null);
+        if(emerging&&typeof emerging==="object"&&!bgrowth.some(item=>item.skill_key===emerging.skill_key)){
+          emergingBox.hidden=false;
+          emergingBox.append(
+            el("span","新锐单日飙升","skill-badge"),
+            link(emerging.name||emerging.skill_key,emerging.url),
+            el("span",`(${emerging.source||""}) · +${Number(emerging.metric_value||0).toLocaleString()} ${emerging.metric_name||""}`,"skill-emerging-stat")
+          );
+          if(emerging.description)emergingBox.append(el("p",emerging.description,"skill-emerging-desc"));
+        }else{
+          emergingBox.hidden=true;
+        }
+      }
+    };
+    renderPage(0);
     return true;
   }
   function textMinutes(text) {
