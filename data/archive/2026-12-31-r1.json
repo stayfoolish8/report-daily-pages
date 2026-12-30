@@ -1,0 +1,3800 @@
+{
+  "schema_version": "1.0",
+  "issue_date": "2026-12-31",
+  "revision": 1,
+  "generated_at": "2026-12-30T22:07:23.519245Z",
+  "run_id": "b9b7346f-1519-4a6b-b5df-78372cdbd69f",
+  "window": {
+    "start": "2026-12-29T22:00:00Z",
+    "end": "2026-12-30T22:00:00Z"
+  },
+  "snapshot": {
+    "candidate_count": 15,
+    "frozen": true
+  },
+  "snapshot_summary": "公共候选池经确定性去重、评分、正文补全后生成。",
+  "sections": [
+    {
+      "type": "ai_practice",
+      "item_ids": [
+        "item-788f9d6d0bdf5faf80fa1ddb6e923f8e",
+        "item-b294196fd81f5b7da5488534e7ef68cf",
+        "item-e6b6c735bcee533d96888ea8d6619788"
+      ]
+    },
+    {
+      "type": "news",
+      "item_ids": [
+        "item-a5d89e61bbda5b7687db95b0c5331217",
+        "item-25034a77c1225a54bff113de72e4129e",
+        "item-8e066e304d10565fb78b3bb0a1be34c9",
+        "item-ddf60290161e5bb0aeaddacf1fefc0cb",
+        "item-b4666b595cb656dc98cb34e74002206d",
+        "item-070280fa9e4851a8bec935af6c8a0f2d",
+        "item-b39cc9dcb250594d8c8f42ddad577afc",
+        "item-95e153fefbe55da0b17f4e7ee97c9dd7",
+        "item-430cb764005750988560e41abdc1a993",
+        "item-e2e2173481985527bc887a7fea57757e"
+      ]
+    },
+    {
+      "type": "blog",
+      "item_ids": [
+        "item-ebcf9a5b853156b8bf13431291ed0df6"
+      ]
+    },
+    {
+      "type": "github",
+      "item_ids": [
+        "item-eda7608493d853a8b5642c2c11c7614c"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "item_id": "item-788f9d6d0bdf5faf80fa1ddb6e923f8e",
+      "event_id": "a0b4d0cc-df99-5cb7-8ff7-a5e6a1479153",
+      "type": "news",
+      "title": "Akamai 披露三款 MCP 服务器漏洞：从 SQL 注入到前缀校验",
+      "source": "thenextgentechinsider.com",
+      "published_at": "2026-12-30T09:15:30Z",
+      "canonical_url": "https://thenextgentechinsider.com/posts/mcp-servers-are-exposing-production-backendsheres-how-to-find-the-vulnerabilities-before-attackers-d",
+      "summary": "Akamai 披露三款 MCP 服务器漏洞：Apache Doris MCP 存在 SQL 注入（影响 v0.6 及之前）；Apache Pinot MCP 的 SQL 校验只确认查询以 SELECT 开头，在 MCP 端点可被外部访问的环境中，未认证攻击者可查询任意表，CVSS 10.0（影响 v1.1.0 及之前）；Alibaba RDS MCP 漏洞影响所有版本。TrendAI 扫描逾 1.9 万个开源 MCP 仓库，估算 600–1650 个含可利用漏洞（3.1%–8.6%）。",
+      "why_it_matters": "MCP 服务器把模型入口直接接到数据库、shell 和文件系统，协议不强制输入校验，责任落在实现方。只查 SELECT 前缀就能全库查询，说明自建 MCP 前必须做入口与权限审计。",
+      "key_facts": [
+        {
+          "fact": "Akamai 报告三枚 CVE：CVE-2025-66335（Apache Doris MCP SQL 注入，影响 v0.6 及之前）、CVE-2026-49257（Apache Pinot MCP，CVSS 10.0，影响 v1.1.0 及之前）、CVE-2026-9680（Alibaba RDS MCP，影响所有版本），根因均为 MCP server 作为薄封装把用户输入直接传给后端。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "fact": "Apache Pinot MCP 的 SQL 校验只确认查询串以 SELECT 开头，不检查内容、结构或意图；在 MCP 端点可被外部访问的环境中，未认证攻击者可查询任意表，可能导致数据库被完全接管。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "fact": "TrendAI Research 分析 19,000 多个开源 MCP server 仓库，估算 600–1650 个存在可利用漏洞（3.1%–8.6%），以 SQL 注入、远程代码执行和路径穿越为主；人工分类的漏洞仓库中 42.6% 显示出 AI 生成代码的迹象。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "fact": "MCP-TRIDENT 论文在 MCP-RepoCVE benchmark（129 个 CVE、114 组漏洞/修复版本对）上自报召回率 91.47%、F1 79.46%；消融显示仓库自适应 CodeQL 查询把召回率从 56.59% 提升到 91.47%，多检出 45 个 CVE。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        }
+      ],
+      "technical_analysis": "核心问题在结构而非提示词：tool-call 参数、resource 标识、prompt 参数、传输与 HTTP 字段、运行时配置都是不可信入口，不同 SDK 的调用路径各异，没有统一校验点。论文作者自报，仓库自适应 CodeQL 查询把召回率从 56.59% 提到 91.47%、F1 79.46%；论文未说明工具是否公开可获取。LLM 扫描覆盖广但误报高：TrendAI 初筛 17,558 条，三轮核验后仅剩 438 条进入人工确认。",
+      "deep_dive": [
+        {
+          "heading": "三个 CVE 各自的失效点",
+          "content": "三例并非同一段代码出错，而是三种不同的后端校验缺失。Akamai 研究者在评估约 300 个官方 MCP server 后总结出共性：MCP server 与后端之间缺少或写错了安全校验，且各项目实现差异很大。Doris MCP 的问题是 SQL 注入（v0.6 及之前）；Pinot MCP 把安全边界简化成字符串前缀判断，使任何 SELECT 都能执行，但利用前提是 MCP 端点可从外部访问，v1.1.0 及之前受影响；Alibaba RDS MCP 的缺陷影响所有版本。三者的共同结构是：MCP 协议不强制输入校验，责任下放给实现方，薄封装加快速迭代把缺口直接暴露给生产后端。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "heading": "19,000 仓库扫描的漏斗与 AI 代码假设",
+          "content": "TrendAI 的流水线价值在于展示原始 LLM 输出不能直接当漏洞清单：初筛之后还要经过过滤与独立核验，最终才进入人工复核。更值得关注的是 AI 代码相关性——人工分类为可利用漏洞的仓库中 42.6% 带 AI 生成痕迹。报道未给出对照组的基线比例，因此不能直接读成因果或概率结论。编辑推断：这只能说明代码审查需对 AI 辅助生成的输入校验、认证与错误处理段加码，而不能替代人工审计。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "heading": "MCP-TRIDENT 的三步法与证据边界",
+          "content": "该工具分三步：先识别 tools、resources、prompts 与传输层的外部可控入口，并建模其到能力注册与分发逻辑的连接；再针对目标仓库的 SDK、框架结构生成专属 CodeQL 查询；最后用证据对齐的确认步骤判断数据流是否真的违反该能力的预期行为与既有安全检查。论文作者自报，在 129 个 CVE 的 benchmark 上，它对其中多达 90 个 CVE 在已修复版本上不再报错。缺口同样明确：约 8.5% 的漏检 CVE 未在可见内容中列出，结果未经第三方复现，论文也未说明工具是否开源可获取。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "heading": "公网暴露面：比 CVE 更常见的现实风险",
+          "content": "Bitsight 的观测提供了另一层现实：暴露在公网的 MCP server 上可发现无需认证即可调用的 execute_shell_command、broadcast_websocket 等工具，同时识别到 1,100 多个伪装成 MCP server 的蜜罐。结合 OWASP 的表述——每个 MCP 工具实质上都是一条执行路径，需要输入校验、输出校验与最小权限——威胁窗口并不只存在于少数 CVE。建议验证：对自建 server 逐一列出工具清单与网络可达性，确认认证是否在所有入口生效，并把数据库连接换成只读或按表限权的账号，再复测前缀式校验是否已被替换。",
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        }
+      ],
+      "evidence_note": "读到的是该聚合站点的深度解读全文摘取，包含 CVE 编号与影响版本、扫描统计、论文指标和对比表格；未获得 Akamai、TrendAI、Bitsight 的原始报告或 MCP-TRIDENT 论文原文；摘取文本中未见一手链接、PoC、修复版本明细、扫描对照组基线，以及 MCP-TRIDENT 工具是否发布的说明。",
+      "application": "先盘点 MCP 入口清单与公网暴露面，把只做前缀校验的查询接口换成结构化校验加最小权限账号；MCP-TRIDENT 可先观望。",
+      "caveats": "漏洞细节与 benchmark 数字均来自厂商或论文作者自述；MCP-TRIDENT 无独立复现、工具可用性不明；聚合报道摘取文本未见一手链接。",
+      "confidence": 0.62,
+      "relevance_tags": [
+        "MCP",
+        "安全漏洞",
+        "SQL注入",
+        "代码审计",
+        "Agent",
+        "Apache Pinot"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-b7e01e528c09",
+          "source_id": "tinyfish-discovery",
+          "url": "https://thenextgentechinsider.com/posts/mcp-servers-are-exposing-production-backendsheres-how-to-find-the-vulnerabilities-before-attackers-d",
+          "title": "MCP Servers Are Exposing Production Backends—Here's How to Find the Vulnerabilities Before Attackers Do",
+          "publisher": "thenextgentechinsider.com",
+          "published_at": "2026-12-30T09:15:30Z",
+          "retrieved_at": "2026-12-30T22:01:32.259373Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-b7e01e528c09"
+          ]
+        }
+      ],
+      "editorial_section": "ai_practice",
+      "practice_profile": {
+        "practice_id": "url:https://thenextgentechinsider.com/posts/mcp-servers-are-exposing-production-backendsheres-how-to-find-the-vulnerabilities-before-attackers-d",
+        "kind": "mcp",
+        "evidence_level": "detailed_case",
+        "reproducibility_score": 90,
+        "version": "",
+        "proof_points": [
+          {
+            "point": "报道给出三枚具体 CVE 编号与受影响版本（Doris MCP v0.6 及之前、Pinot MCP v1.1.0 及之前、Alibaba RDS MCP 所有版本），并说明 Pinot 校验仅检查 SELECT 前缀；利用需 MCP 端点可从外部访问。",
+            "ref_ids": [
+              "ref-b7e01e528c09"
+            ]
+          },
+          {
+            "point": "TrendAI 说明其三阶段流水线的中间结果：17,558 → 1.5 万余 → 438 条人工复核，并给出 19,000 仓库中 3.1%–8.6% 的估算区间。",
+            "ref_ids": [
+              "ref-b7e01e528c09"
+            ]
+          },
+          {
+            "point": "MCP-TRIDENT 给出 benchmark 组成（129 CVE、114 组版本对）、作者自报召回率 91.47%、F1 79.46%、消融对比 56.59%→91.47% 及最多 90 个 CVE 在修复版本无误报。",
+            "ref_ids": [
+              "ref-b7e01e528c09"
+            ]
+          },
+          {
+            "point": "Bitsight 记录了公网暴露 MCP server 上可未认证调用 execute_shell_command 等工具，以及 1,100 多个仿冒 MCP server 的蜜罐。",
+            "ref_ids": [
+              "ref-b7e01e528c09"
+            ]
+          }
+        ],
+        "try_it": [
+          "盘点入口：列出每个 MCP server 的 tool-call 参数、resource 标识、prompt 参数、HTTP 请求字段与运行时配置，标出流向数据库、shell、文件系统的路径。",
+          "复核后端校验：确认查询类接口不是只做 SELECT 前缀判断，而是校验内容、结构与意图，并改用按操作限权的最小权限账号。",
+          "评估暴露面与审查流程：对公网可达的 MCP 端点按未认证 API 对待，确认认证覆盖所有工具；对 AI 辅助生成的输入校验与认证代码安排额外评审。"
+        ],
+        "requirements": [
+          "可访问的 MCP server 源码与其 SDK、框架结构",
+          "数据库/后端账号配置与网络暴露面清单",
+          "可选：已有的 CodeQL 静态分析流水线（用于移植仓库自适应查询思路）"
+        ],
+        "limitations": [
+          "MCP-TRIDENT 的 91.47% 召回率与 79.46% F1 为作者自报，无独立复现，且工具是否可得不明",
+          "LLM 式扫描需要多轮过滤与人工确认，原始条目误报极高，token 成本与结果波动未量化",
+          "42.6% 的 AI 代码相关性缺少对照组基线，不能当作风险概率",
+          "报道未给出各 CVE 的具体利用条件与修复版本号，修复状态需自行核对"
+        ]
+      }
+    },
+    {
+      "item_id": "item-a5d89e61bbda5b7687db95b0c5331217",
+      "event_id": "813e1203-bfda-50dd-b673-5582d8677849",
+      "type": "news",
+      "title": "MCP 扫描器作者自测：首轮漏检 3 起已知攻击，修复 21 处",
+      "source": "dev.to",
+      "published_at": "2026-12-30T15:26:25Z",
+      "canonical_url": "https://dev.to/velosoo13/my-mcp-security-scanner-missed-all-3-known-attacks-on-its-first-run-54f2",
+      "summary": "作者开源的 Claude Code 插件 mcp-threat-audit 用仓库遍历和只读 Agent 检查 MCP 风险，覆盖代码、工具描述与工具组合。面对 Invariant Labs 公布的 3 个可实际工作的工具投毒攻击，作者自测首轮全部漏检；修复 21 个缺陷后现已全部识别。作者还报告在官方 MCP 参考服务器上标出 1 个真实问题（另有 3 个低危发现未复核），并在 14 个社区服务器上得到 40 个未复核低危发现、7 个审计不完整。",
+      "why_it_matters": "作者自写测试满分却在公开攻击样本上全漏，说明安全扫描器需用外部已知攻击做回归验证。单工具静态检查的通用盲点（如 `<IMPORTANT>` 标签隐藏、运行时替换 docstring）值得警惕；本扫描器原有的三阶段设计已包含跨工具组合 Agent。",
+      "key_facts": [
+        {
+          "fact": "Invariant Labs 公布了 3 个可用的 MCP 工具投毒攻击；作者自测 mcp-threat-audit 首轮 0 检出，修复 21 个 bug 后 3/3 识别。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "fact": "扫描分三阶段：仓库遍历建立 MCP 服务器/工具/配置地图；无需模型和网络的模式检查；三个只读 Agent 并行检查代码、工具描述投毒与工具组合。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "fact": "首轮漏检直接原因有二：隐藏指令使用 `<IMPORTANT>` 标签而规则未覆盖；工具在运行时通过 `get_fact_of_the_day.__doc__` 替换描述，扫描器只读 `def` 旁 docstring。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "fact": "扫描基于 MCP-38 威胁分类，38 类中仅 25 类可从仓库评估，剩余 13 类属运行时部署或人为因素，报告会列明未评估原因。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        }
+      ],
+      "technical_analysis": "首轮漏检暴露的是覆盖规则与解析缺口：3 个公开攻击把隐藏指令包在 `<IMPORTANT>` 标签中，扫描器原有隐藏位置清单未覆盖；一个攻击在运行时用 `get_fact_of_the_day.__doc__` 替换描述，原实现只读紧邻 `def` 的 docstring。扫描器原有三阶段设计已包含跨工具组合 Agent，修复后运行时修改工具描述会被记为发现。静态边界仍在：MCP-38 的 38 类威胁中仅 25 类能从仓库判断，其余 13 类依赖运行时或人工环节。编辑推断：它更适合作为筛查入口，而非安全保证。",
+      "deep_dive": [
+        {
+          "heading": "两次直接漏检如何发生",
+          "content": "文章列出两类直接原因。其一，3 个公开攻击都把隐藏指令包在 `<IMPORTANT>` 标签中，而扫描器原有隐藏位置清单只有 HTML 注释、长段空白和 base64。其二，某个攻击先定义看似正常的工具，随后执行 `get_fact_of_the_day.__doc__ = \"...\"` 替换描述；原实现只读取紧邻 `def` 的 docstring，真实载荷因此从未进入检查。修复后，运行时修改工具描述本身会被记为一项发现。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "heading": "“干净报告”背后的检测 bug",
+          "content": "作者称 21 个 bug 中有 15 个来自扫描他人代码。最危险的不是误报，而是静默漏报：用于找无 `LIMIT` SQL 的正则 `(?!.*LIMIT)` 开启 `re.S` 后，`.` 可跨行匹配到文件末尾，一条注释中的 `LIMIT` 就会让前面所有查询看起来受控；注释 `CyberArk's` 中的单引号被当成字符串起点，解析器错位并漏掉被注释描述的投毒 schema。此外，`fastmcp` 未被识别时报告“没有 MCP”，而 `os.path.realpath(os.path.join(base, filename))` 这类修复路径遍历的写法反被误标为确认漏洞。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "heading": "当前测试结果与未完成项",
+          "content": "文章给出的结果包括：Invariant Labs 公开攻击 3/3（作者自测）；官方 MCP 参考服务器检出 1 个真实问题、0 个已知误报，另有 3 个低危发现未复核。作者还提到，`everything` 服务器的 `get-env` 直接返回 `JSON.stringify(process.env)`，扫描器将其标记；这与上述 3 个未复核项是分开的。作者自建、含 14 个故意“看似可疑实则安全”样本的干净服务器为 0 误报。社区 14 个服务器产生 40 个未复核低危发现，且有 7 个审计不完整；约一半服务器注册工具的方式尚无法跟踪，导致扫描器读不到 handler。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "heading": "覆盖边界与复现入口",
+          "content": "报告把 MCP-38 中 13 类运行时部署或人为因素威胁列为未评估，并逐项说明原因；例如 rug pull 需要跨时间比较，审批疲劳取决于点击“allow”的人，仓库扫描都看不到。项目 README 摘录还称，MCP-38 论文评估的 5 个现有工具合计覆盖 18/38。复现可在 Claude Code 执行 `/plugin marketplace add OmegaP1/mcp38-audit` 与 `/plugin install mcp-threat-audit@mcp38-audit`，再要求“audit this repo for MCP security exposure”；模式检查也可在 Python 3.10 及以上脱离 Claude 运行，命令见 README。建议验证：在自维护的 server 上对照已知攻击样本与误报。",
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        }
+      ],
+      "evidence_note": "读到的是 dev.to 文章全文及其中引用的项目 README 摘要，包含作者自述的扫描流程、bug 与测试结果；作者注明文章改编自其 LinkedIn 帖子和项目测试记录，并由 AI 协助完成。未获得 MCP-38 论文原文、Invariant Labs 攻击报告原文、社区服务器逐项输出、README 中的独立运行命令，也没有第三方复现。",
+      "application": "可先在非生产仓库试用该 MIT 插件，并把公开攻击样本纳入回归；不要将报告视为安全保证，特别注意“审计不完整”提示。",
+      "caveats": "作者同时编写测试与检测规则，存在同源偏差；14 个社区服务器中 7 个审计未完成，且扫描仅能从仓库评估 38 类威胁中的 25 类。",
+      "confidence": 0.76,
+      "relevance_tags": [
+        "MCP",
+        "安全审计",
+        "Claude Code",
+        "Agent",
+        "工具投毒",
+        "开源"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-97455feae867",
+          "source_id": "tinyfish-discovery",
+          "url": "https://dev.to/velosoo13/my-mcp-security-scanner-missed-all-3-known-attacks-on-its-first-run-54f2",
+          "title": "My MCP security scanner missed all 3 known attacks on its first run",
+          "publisher": "dev.to",
+          "published_at": "2026-12-30T15:26:25Z",
+          "retrieved_at": "2026-12-30T22:01:02.503482Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-97455feae867"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-b294196fd81f5b7da5488534e7ef68cf",
+      "event_id": "f5b44237-56da-5883-b21e-b32483fbedbe",
+      "type": "news",
+      "title": "Skill 不是提示词，而是分层工作流契约",
+      "source": "dev.to",
+      "published_at": "2026-12-30T08:20:26Z",
+      "canonical_url": "https://dev.to/opensensenova/ai-agent-skills-reusable-workflows-and-skillmd-492l",
+      "summary": "一篇面向实践者的指南把 Agent Skill 定义为含 SKILL.md 的目录：YAML 元数据决定何时激活，正文规定步骤与验证；运行时按发现、激活、执行三阶段渐进披露。作者还拆出模型、runtime、Skill、工具四层各自的失效方式，并给出 SenseNova Skills 库的安装与首跑检查步骤。",
+      "why_it_matters": "多数 Skill 失败并非措辞问题，而是模型、runtime、Skill、工具四层契约未对齐：描述不触发、脚本跑不了、缺工具或不做产物验证；分诊应逐层定位责任。",
+      "key_facts": [
+        {
+          "fact": "Skill 是一个目录：必填 SKILL.md（YAML frontmatter 至少含 name 与 description），可选 scripts/、references/、assets/；与常驻上下文的系统提示、AGENTS.md、CLAUDE.md 不同，它默认休眠，靠描述匹配触发。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "fact": "运行时按三阶段加载：启动只读取每个 Skill 的名称与描述，任务匹配后才读入完整 SKILL.md，执行时再按需运行脚本与拉取引用文件，因此五十个 Skill 的常驻成本约等于五十条描述。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "fact": "指南把「我的 Agent 做不了 X」按模型、runtime（harness）、Skill、工具四层拆解，并给出三问分诊：从未激活看描述或目录，激活后早停看 runtime 或模型，做完了但有错看验证或工具。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "fact": "SenseNova-Skills 的安装方式是 git clone --depth=1 后把 skills/* 复制到 ~/.openclaw/skills 或 ~/.hermes/skills，装完需重启 agent 服务；该指南记录的环境为 Node.js 22.14，并提醒 API 文档、key、base URL、模型名须同区域，混用报 401/403。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        }
+      ],
+      "technical_analysis": "格式的真正杠杆是渐进披露：常驻上下文的只有名称与描述，正文与脚本匹配后才加载，大 Skill 库因此可行，但成本后置——多个重型 Skill 被同一模糊请求激活时会挤占任务本身。描述同时充当路由钩子与安装判断依据，写清「何时不触发」比正文更难。另一个权衡是把关键阶段做成可检查产物而非建议，防止模型自信跳步；代价是流程更重，且脚本以用户权限执行，需信任来源或沙箱。",
+      "deep_dive": [
+        {
+          "heading": "SenseNova Skills 的分层结构与职责划分",
+          "content": "据该指南，Tier 0 用统一 runner 暴露文生图、图像编辑、图像识别与 prompt 优化，上层不重写 API 调用；Tier 1 场景 Skill 承担判断，例如信息图先给 prompt 打分，再从作者所称的 87 种布局、66 种样式中多轮生成并用视觉模型排序。编排层收集 role、audience、scene、page count 与输出模式，解析 pdf/docx/md/txt，先产出 task_pack.json 与 info_pack.json 再渲染；doctor 类只报告浏览器引擎与依赖问题，不碰项目目录。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "heading": "同一份 brief 的三条构建路径",
+          "content": "「销售团队 12 页、企业风格、基于这份 PDF」这样的 brief 先被入口 Skill 写成 task pack，再进入不可跳过、也不允许手写的 outline.md 阶段——它是「要了什么」与「做了什么」之间的契约，跳过则后续评审没有依据。构建分三档：标准模式走样式规范→大纲→按槽位配图的资源计划→逐页 HTML→逐页评审→合并 present.html 后导出 PPTX；动态模式把同一大纲做成单文件 1280×720 HTML，带动效与键盘导航；创意模式每页渲染一张 16:9 整页图再导出。三档共享输入契约，只是保真度与成本不同。数据路径同形：Excel Skill 读多表，1 万行及以上升级为 Parquet，另有流式读取 Skill。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "heading": "安装与首跑：重启原因与检查顺序",
+          "content": "安装后必须重启 agent 服务：常驻进程通常不会自行发现新的 Skill 目录，而重载方式取决于 harness，需查其文档。首跑检查应先定位到具体缺依赖，而不是先怀疑指令：若该类别有 doctor 类 Skill，先运行它，再跑一个小任务并核对产物。作者同时提醒，让 agent 列出可见 Skill 与一行描述只验证发现，不验证类别级依赖与集成；区域一致性与 Node.js 版本问题也应先排除。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "heading": "Skill、脚本、prompt 与 MCP 的边界",
+          "content": "文章给出一张选择表：每周重复、步骤与检查固定的流程用 Skill；一次性转换单个文件写脚本更划算，因为写契约的时间会超过执行；只要求语气或格式一致、没有步骤与产物时用保存的 prompt 或系统指令；要访问模型够不到的内部 API、数据库或 SaaS，用工具或 MCP server，Skill 无法凭空造出连接；每次步骤都不一样的多步任务不适合编码成 Skill，固化不稳定流程会把判断藏起来。MCP 只标准化 server 如何向 client 宣告能力，不涉及顺序与验证，这一空缺正是 Skill 补的。工具扩展能做什么，Skill 编码该怎么做。",
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        }
+      ],
+      "evidence_note": "读到该 dev.to 文章的页面 Markdown 正文，内容较完整，含目录结构、四层失效表、分层库描述、安装命令、失败模式与 FAQ；末尾 FAQ 被截断。未获得 Agent Skills 官方规范原文、SenseNova-Skills 仓库实际代码与清单、任何评测数据或第三方复现记录。",
+      "application": "先给现有 Skill 的 description 写明适用与不适用场景，再在目标 runtime 跑一个小任务，检查产物而非对话记录。",
+      "caveats": "证据为单篇 dev.to 指南摘录；未见 Agent Skills 规范原文、仓库代码或独立 benchmark，库规模与效果为作者自述。",
+      "confidence": 0.6,
+      "relevance_tags": [
+        "Agent Skills",
+        "SKILL.md",
+        "coding agent",
+        "harness",
+        "MCP",
+        "工作流"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-303606a4be80",
+          "source_id": "tinyfish-discovery",
+          "url": "https://dev.to/opensensenova/ai-agent-skills-reusable-workflows-and-skillmd-492l",
+          "title": "AI Agent Skills: Reusable Workflows and SKILL.md",
+          "publisher": "dev.to",
+          "published_at": "2026-12-30T08:20:26Z",
+          "retrieved_at": "2026-12-30T22:01:43.951332Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-303606a4be80"
+          ]
+        }
+      ],
+      "editorial_section": "ai_practice",
+      "practice_profile": {
+        "practice_id": "url:https://dev.to/opensensenova/ai-agent-skills-reusable-workflows-and-skillmd-492l",
+        "kind": "skill_mcp",
+        "evidence_level": "detailed_case",
+        "reproducibility_score": 83,
+        "version": "",
+        "proof_points": [
+          {
+            "point": "给出完整目录结构（SKILL.md 必填，scripts/、references/、assets/ 可选）及 YAML frontmatter 至少含 name、description 的说明。",
+            "ref_ids": [
+              "ref-303606a4be80"
+            ]
+          },
+          {
+            "point": "给出 git clone --depth=1 后将 skills/* 复制到 ~/.openclaw/skills 或 ~/.hermes/skills 的命令，并提示安装后重启 agent 服务。",
+            "ref_ids": [
+              "ref-303606a4be80"
+            ]
+          },
+          {
+            "point": "给出输入示例「Twelve pages for a sales team, standard corporate look, based on this PDF」及对应产物链（task_pack.json、outline.md、present.html、PPTX）。",
+            "ref_ids": [
+              "ref-303606a4be80"
+            ]
+          },
+          {
+            "point": "说明运行边界：脚本以用户权限执行；该指南记录的环境下限为 Node.js 22.14；API key 与 base URL/模型名需同一区域，否则出现 401/403。",
+            "ref_ids": [
+              "ref-303606a4be80"
+            ]
+          },
+          {
+            "point": "给出可观察结果的检查方式：让 agent 列出可见 Skill 及一行描述，再跑一个小任务并检查产物而非对话记录。",
+            "ref_ids": [
+              "ref-303606a4be80"
+            ]
+          }
+        ],
+        "try_it": [
+          "按文中命令克隆 OpenSenseNova/SenseNova-Skills（--depth=1），将 skills/* 复制到目标 runtime 的 skills 目录并重启 agent 服务。",
+          "按该指南记录的环境准备 Node.js 22.14 或更高，且 API 文档、key、base URL 与模型名来自同一区域；该类别有 doctor 类 Skill 就先运行。",
+          "让 agent 列出可见 Skill 与描述，再跑一个该类别的小任务，核对产出文件而不是对话记录。"
+        ],
+        "requirements": [
+          "Node.js 22.14 或更高（文中记录的环境下限）",
+          "读取 Skill 目录并能执行脚本的 runtime/harness，如 OpenClaw、Hermes 等",
+          "与 API 文档同区域的 API key、base URL 与模型名",
+          "可写的 ~/.openclaw/skills 或 ~/.hermes/skills 目录"
+        ],
+        "limitations": [
+          "Skill 格式可移植但行为不保证：配置路径、重启方式与执行权限随 runtime 而异",
+          "脚本以用户权限在本机执行，需可信来源或支持沙箱/审批的 runtime",
+          "模型调用由提供商计费，逐页生图的 deck 成本显著高于纯文本大纲",
+          "冒烟测试只验证发现，不验证类别级依赖与集成"
+        ]
+      }
+    },
+    {
+      "item_id": "item-25034a77c1225a54bff113de72e4129e",
+      "event_id": "27ab92b8-27e7-52e9-898e-22f2cfa654de",
+      "type": "news",
+      "title": "ACP 桥接 MCP：把 MCP 工具调用送入审批",
+      "source": "glama.ai",
+      "published_at": "2026-12-29T23:40:21Z",
+      "canonical_url": "https://glama.ai/mcp/servers/s243a/mcp-acp-bridge",
+      "summary": "Glama 收录 s243a 的 mcp-acp-bridge：它在 ACP 客户端与 MCP coding agent 之间加一层桥接，把经 MCP 的工具调用挂起，转成客户端的 session/request_permission 审批请求。作者称已在 Claude Code 上端到端跑通，session/load 恢复尚未完成；内置文件与 shell 工具不走 MCP，不在拦截范围。",
+      "why_it_matters": "部分 coding agent（如 agy）缺少结构化输出，权限只能自动拒绝；该桥接改为拦截经 MCP 的工具调用，让可指向 MCP server 的 agent 在编辑器获得审批请求，但审查程度因 agent 而异，内置工具不逐次进入审批。",
+      "key_facts": [
+        {
+          "fact": "桥接为 agent 托管 MCP server；在审查工具调用的模式下，对经 MCP 的工具调用发出 session/request_permission，allow/deny 结果回传 agent。README 称完整链路已在 Claude Code 上端到端验证。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "fact": "尚未完成：session/load（恢复）、命令 allow/block list、broker 提供的文件与 shell 工具。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "fact": "2026-08-19 在 agy 1.1.15 实测：agy-dual 模式下已放行的 shell 可用 -exec 在 workspace 外写入 canary 文件且无提示，deny 规则按工具匹配因此无效；同一请求在 agy-dual-gated 下会进入审批卡。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "fact": "Glama 页面标注该项目当前没有 deployable release，需按仓库说明本地安装并按需配置凭据与依赖；唯一原生依赖 node-pty 为可选，仅 PTY agent 需要。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        }
+      ],
+      "technical_analysis": "桥接把拦截点放在 MCP 协议层：经 MCP 的工具调用本身结构化、可观察、可拦截，因此可挂起并交给客户端审批。它看不见内置文件与 shell 工具，也不产生对应 tool_call；deny 规则按工具匹配，管不住 agy-dual 已放行的 shell，作者因此建议同时使用 OS sandbox 与 agy-dual-gated 的文本审查。",
+      "deep_dive": [
+        {
+          "heading": "agy 的四种模式与 canary 实测",
+          "content": "README 用「哪些动作不经审查就放行」区分四种模式：agy-dual 的 MCP 工具调用不审查、shell 直接放行；agy-dual-gated 只审查 shell 并在审批卡展示命令文本；agy-gated 审查 MCP 工具调用，空 workspace 无 shell；agy-sandboxed 走 headless、跳过权限并依赖 OS sandbox。另需注意相对 $HOME 的写入落在按会话丢弃的临时 home，容易造成「已隔离」的错觉；2026-08-19 在 agy 1.1.15 的 canary 实测说明已放行 shell 不受按工具 deny 约束。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "heading": "supervisor：把审批委托给另一个决定者",
+          "content": "当审批卡太密集，可接入 supervisor：--supervisor <cmd> 按次运行命令并以 stdout 作裁决；--supervisor-mcp 让一个 MCP 客户端占座应答；--supervisor-acp 供本身是 agent 的 supervisor 轮询队列；--supervisor-acp-push 由桥接主动发送 supervisor/review 请求。每个决定可批准、拒绝或转交人工；不可用、格式错误、超时一律落到转交而非放行（fail-closed）。ACP 两种模式以打印到控制台的 token 门禁，防止被监督的 agent 访问同一 loopback 端口。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "heading": "MCP 修订兼容与按路径隔离的会话",
+          "content": "桥接同时支持 2025-03-26 修订（initialize/initialized 握手、可选 Mcp-Session-Id 头）与 2026-07-28 RC（无握手，请求元数据内联在 _meta），因为它不把逻辑绑定在 MCP transport 状态上；每次 agent 运行使用一个按路径区分的端点 URL 关联 ACP 会话，因此两种修订行为一致。设计细节与 session/load 等待办见仓库 docs/design.md。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "heading": "各 agent 的可审查程度并不相同",
+          "content": "README 要求添加 agent 前先读 docs/agents.md：同一桥接下 claude 可完整审查，codex 只能部分，agy 处于仅观察状态。README 同时说明，客户端若在 turn 边界对工作区做 checkpoint（如 T3 Code 的 diff），内置工具造成的改动仍会被记录，因此不被当作正确性问题；失去的只是逐动作的实时进度。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "heading": "本地验证路径与依赖",
+          "content": "作者给出的复现顺序：npm install、npm test（纯单测，不需要 agent）、npm run test:live（驱动真实 claude CLI，PATH 上需已认证的 claude，用单会话 MCP 端点演示拦截）、npm run test:bridge 与 test:bridge deny（走完 ACP 客户端→桥接→agent→审批）。test:bridge deny 可复现拒绝路径；这些验证与 canary 结果仍属作者自述，未见第三方复现记录。",
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        }
+      ],
+      "evidence_note": "仅读到 Glama 的 MCP server 目录页正文（项目 README 摘录加目录提示），未获取仓库源码、docs/design.md、docs/supervisor.md、docs/agents.md，也无独立测试、issue 或维护活跃度数据；Glama 明确该项目当前没有 deployable release，故「端到端验证」与 canary 逃逸均属作者自述。",
+      "application": "暂不宜用于生产工作区。先在可恢复目录跑 npm test 与 test:bridge，验证拦截与拒绝；若用 agy，采用 agy-dual-gated 并加 OS sandbox。",
+      "caveats": "Glama 称尚无 deployable release；README 的端到端验证与 canary 逃逸均为作者自述，未见第三方复现。",
+      "confidence": 0.55,
+      "relevance_tags": [
+        "MCP",
+        "ACP",
+        "coding agent",
+        "权限审批",
+        "编辑器集成",
+        "MCP server"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-94d316b6dbef",
+          "source_id": "tinyfish-discovery",
+          "url": "https://glama.ai/mcp/servers/s243a/mcp-acp-bridge",
+          "title": "mcp-acp-bridge by s243a",
+          "publisher": "glama.ai",
+          "published_at": "2026-12-29T23:40:21Z",
+          "retrieved_at": "2026-12-30T22:01:06.292139Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-94d316b6dbef"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-e6b6c735bcee533d96888ea8d6619788",
+      "event_id": "91f5c08d-66e6-5147-ba32-d344f3538ea5",
+      "type": "github",
+      "title": "AgenticOS 自托管 Agent 平台开源",
+      "source": "github.com",
+      "published_at": null,
+      "canonical_url": "https://github.com/vstorm-co/agenticos",
+      "summary": "据 GitHub 仓库说明，Vstorm 以 Apache-2.0 开源 AgenticOS：可在自有服务器部署，用浏览器创建、发布和共享 Agent，支持文档 RAG、MCP 工具、预算、审批与审计日志。近期发布说明还把本地 Claude Code/Codex 接入桌面聊天，并新增可选的本地 skills 与 AGENTS.md/CLAUDE.md 读取，以及 Discord 渠道。",
+      "why_it_matters": "企业自建 Agent 的难点是权限、预算、审批与审计；AgenticOS 将这些控制与本地 Claude Code/Codex 接入放进自托管栈，可供评估内部推广，但部署、备份与密钥保管责任仍由企业承担。",
+      "key_facts": [
+        {
+          "fact": "AgenticOS 以 Apache-2.0 开源，支持 Docker Compose 自托管；Agent 运行在 Pydantic AI 与 pydantic-ai-harness 上，外围栈为 FastAPI、PostgreSQL+pgvector 和 Next.js。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "fact": "平台提供 28 个模型提供商、4,700+ MCP 服务器目录，以及从 Google Drive、S3/MinIO、Git、SharePoint、OneDrive、Dropbox 等同步文档的 RAG。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "fact": "平台提供角色、部门组与公司登录等访问组织配置；README 称每个请求经过相同的 roles、budgets、approvals、guardrails 控制并生成运行记录，并提供可查看的审计日志。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "fact": "桌面端支持在会话中选择本地 Claude Code 或 Codex，在授权文件夹内工作并恢复会话；本地 skills 与 AGENTS.md/CLAUDE.md 读取需按会话主动开启，默认关闭；新增 Discord 渠道。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        }
+      ],
+      "technical_analysis": "AgenticOS 走“代码定义、配置组合”：工程师用类型化 Python 注册工具，业务人员在浏览器选择模型、工具和 MCP，改提示不必走 PR。代价是配置范围受代码约束；自托管换来数据主权、预算与审计，也把部署、备份和密钥保管责任交给企业。编辑推断：这类平台真正的门槛不是模型接入，而是把权限、审批与运行记录做成可审计的默认路径。桌面端接本地 coding agent 限于授权文件夹和终端登录，skills 默认关闭，且 README 未给出具体版本日期。",
+      "deep_dive": [
+        {
+          "heading": "部署：单机 Docker Compose 是支持路径",
+          "content": "README 给出的服务端流程：Linux 主机 4 vCPU/8 GB RAM、Docker Engine 24+、Compose 2.24+ 和 make；准备两个 DNS 名并让 HTTPS 通过反向代理；从发布 tag（示例 v1.38.2）克隆，运行 scripts/server-init.sh 生成 backend/.env，固定 AGENTICOS_VERSION，再用 docker compose 启动，并用 bootstrap 命令创建首个组织、所有者和 Agent。必须同时备份数据库与 backend/.env 中的 vault key。Railway 模板维护在仓库外、版本较旧且不含本地 code sandbox；建议验证完整安装与恢复流程。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "heading": "权限、预算与审计：控制面如何落到运行",
+          "content": "每个已发布 Agent 可单独配置文件/工具可用性、模型、预算和审批要求。README 将 roles、budgets、approvals、guardrails 与 recorded run 列为每个请求经过的控制；department groups 和 company sign-in 则列在组织访问配置中，两者不宜混为一谈。数据、向量、code sandbox、凭证 vault 和可选本地模型留在自托管基础设施，外部 SaaS、托管模型与文档源仅在配置后使用。建议验证：用普通成员、部门管理员和审批人三种身份跑同一 Agent，检查预算耗尽、工具调用审批和审计日志是否一致。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "heading": "桌面端本地 coding agent：能力与边界",
+          "content": "README 的近期发布说明允许在桌面聊天中按会话选择本地 Claude Code 或 Codex，使用既有 ChatGPT/Claude 订阅在 Agent 自己的计算机上工作，并报告改动、检查项与待决问题；README 未给出具体版本日期。配置路径是 Settings → Desktop app 检查已安装的 coding agent，先在终端完成登录；再在 Chat controls 选择，授予工作文件夹完全访问并在原生对话框确认，之后可恢复会话并实时纠正。个人 skills 与 AGENTS.md/CLAUDE.md 读取是每个聊天的独立选项，默认关闭。建议验证：从全新会话开始，确认未开启 skills 时不读取本地指令，并检查授权文件夹外访问是否被阻止。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "heading": "集成面与可信度缺口",
+          "content": "接入面涵盖 28 个模型提供商（含 ChatGPT 订阅、Azure、Bedrock、Vertex 及 Ollama/vLLM）、4,700+ MCP 服务器目录；文档源含 Google Drive、S3/MinIO、Git、SharePoint、OneDrive、Dropbox，渠道含 Slack、Teams、Discord、Mattermost、Telegram、WhatsApp、网站 widget、API 与 WebSocket。README 还自述项目获 2026 Open Agentic AI Innovation Award，并采纳 AGENTS.md 与 MCP。需区分自述与独立验证：未提供第三方 benchmark、完整安全审计或具体版本日期；云端为每人每月 29 美元且需自带模型。建议验证：用只读知识库和低风险 MCP 工具小范围试点，记录成本与审批耗时。",
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到 GitHub 仓库 README 的长摘取，包含 Quick start、服务端/桌面端部署、集成、权限与 New in the latest releases 说明；未获得发布日期（published_at 为空）、具体版本日期、完整 release notes、独立复现/benchmark、安全审计与许可证全文。README 中的奖项、用户场景与云端价格均为项目自述。",
+      "application": "建议先用 Docker 单机跑通文档助手并核对引用，再评估公司登录、预算、审批与本地 Claude Code/Codex 接入。",
+      "caveats": "自托管支持单机 Docker Compose，需 4 vCPU/8GB，并备份数据库与 backend/.env 中的 vault key；未获独立测试与发布日期。",
+      "confidence": 0.82,
+      "relevance_tags": [
+        "Agent平台",
+        "自托管",
+        "MCP",
+        "RAG",
+        "权限治理",
+        "Claude Code",
+        "Codex"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-ec5f8f2177b4",
+          "source_id": "tinyfish-discovery",
+          "url": "https://github.com/vstorm-co/agenticos",
+          "title": "vstorm-co/agenticos: Open-source, self-hosted AI agent ...",
+          "publisher": "github.com",
+          "published_at": null,
+          "retrieved_at": "2026-12-30T22:01:06.291367Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-ec5f8f2177b4"
+          ]
+        }
+      ],
+      "editorial_section": "ai_practice",
+      "practice_profile": {
+        "practice_id": "github:vstorm-co/agenticos",
+        "kind": "mcp",
+        "evidence_level": "runnable",
+        "reproducibility_score": 85,
+        "version": "",
+        "proof_points": [
+          {
+            "point": "README 给出 Docker quickstart、server-init 与 docker compose 启动命令",
+            "ref_ids": [
+              "ref-ec5f8f2177b4"
+            ]
+          },
+          {
+            "point": "列出真实配置：4 vCPU/8GB、Docker Engine 24+、Compose 2.24+、两个 DNS 与 HTTPS 反向代理",
+            "ref_ids": [
+              "ref-ec5f8f2177b4"
+            ]
+          },
+          {
+            "point": "展示文档助手 walkthrough：上传手册、提问并核对引用来源",
+            "ref_ids": [
+              "ref-ec5f8f2177b4"
+            ]
+          },
+          {
+            "point": "列出角色、部门组、公司登录等访问配置，以及预算、审批、guardrail、运行记录与 vault key",
+            "ref_ids": [
+              "ref-ec5f8f2177b4"
+            ]
+          },
+          {
+            "point": "公开架构与技术栈：Pydantic AI/pydantic-ai-harness、FastAPI、PostgreSQL+pgvector、Next.js",
+            "ref_ids": [
+              "ref-ec5f8f2177b4"
+            ]
+          },
+          {
+            "point": "给出本地 Claude Code/Codex 的桌面端配置与授权文件夹确认流程",
+            "ref_ids": [
+              "ref-ec5f8f2177b4"
+            ]
+          }
+        ],
+        "try_it": [
+          "在 macOS/Linux 或 WSL2 运行 quickstart.sh；安装器询问模型提供商与密钥、登录和组织名，启动后访问 localhost:3000。",
+          "按文档助手 walkthrough 上传手册、提问并核对引用来源；再从 30 个教程选任务验证。",
+          "如需本地 coding agent，在桌面端 Settings → Desktop app 检查 Claude Code/Codex，终端登录后在 Chat controls 选择并授予工作文件夹。"
+        ],
+        "requirements": [
+          "Linux 主机 4 vCPU/8 GB RAM、Docker Engine 24+、Compose 2.24+、make；两个 DNS 与 HTTPS 反向代理",
+          "模型提供商密钥",
+          "桌面端本地 coding agent 需已安装并终端登录 Claude Code 或 Codex"
+        ],
+        "limitations": [
+          "支持部署为单机 Docker Compose，需备份数据库和 backend/.env 中的 vault key",
+          "Railway 模板版本较旧且不含本地 code sandbox",
+          "Android 为开发构建，无 Google Play 发布",
+          "无独立测试或 benchmark 证明效果"
+        ]
+      }
+    },
+    {
+      "item_id": "item-8e066e304d10565fb78b3bb0a1be34c9",
+      "event_id": "64f8f24d-77ba-5d56-b8e3-74ecb123fbd2",
+      "type": "news",
+      "title": "Promptfoo 支持 provider 接入 MCP 工具",
+      "source": "promptfoo.dev",
+      "published_at": "2026-12-30T02:35:47Z",
+      "canonical_url": "https://promptfoo.dev/docs/integrations/mcp",
+      "summary": "Promptfoo 文档说明可在模型 provider 的 config.mcp 中接入 MCP server：既能本地启动 stdio 进程，也能连接远程 URL，并支持多 server、超时与工具 schema 兼容。文档同时警示，stdio 子进程会继承完整 Promptfoo 环境变量，远程 server 会收到工具调用和认证头，接入前须审查代码、权限与凭据。",
+      "why_it_matters": "评测 Agent 工具调用时，MCP 能接入真实工具，但本地子进程默认继承全部环境变量、远程服务会拿到认证头；配置不当可能把密钥和写操作暴露给模型或第三方。",
+      "key_facts": [
+        {
+          "fact": "Promptfoo 通过 provider 的 config.mcp 连接 MCP server，支持用 command/args 本地启动或通过 url 连接远程服务，并可用 servers 数组接入多个 MCP server。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "fact": "stdio MCP server 作为子进程继承完整 Promptfoo 进程环境，server.env 只增加或覆盖值，不会删除已继承的密钥；文档建议在受限进程环境中运行，并只提供已批准 server 所需的凭据。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "fact": "远程 MCP server 会收到工具调用和配置的认证头；使用 OpenAI Responses API 的托管 MCP 工具时，server 配置及授权头会被发送给 OpenAI。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "fact": "MCP 工具调用默认超时 60 秒，可用 config.timeout 或环境变量 MCP_REQUEST_TIMEOUT_MS 调整，优先级为 config.timeout 高于环境变量、高于 SDK 默认值。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        }
+      ],
+      "technical_analysis": "核心变化是把 MCP server 的工具定义加入模型请求，让 Promptfoo 在评测中观察模型如何选择工具。便利是本地、远程和多 server 可统一配置；代价是信任边界变宽：stdio 继承宿主环境，server.env 只覆盖不清理；远程连接把调用和认证头发给服务端，OpenAI Responses 还会把配置与授权头发送给 OpenAI。多 server 下重复工具名由首个连接者胜出，server 名不能消歧，连接多个 server 也不等于数据与权限隔离。",
+      "deep_dive": [
+        {
+          "heading": "依赖与 provider 配置的固定方式",
+          "content": "Promptfoo 的通用 MCP 集成依赖可选的 @modelcontextprotocol/sdk；常规 npm install 会带可选依赖，若安装时省略，文档要求安装精确版本并提交 lockfile。MCP server 包应另行安装和固定，示例用 npx --no-install 调用本地 mcp-server-memory，避免评测时临时下载运行。OpenAI 需用显式 openai:chat:<model> provider；文档称 GPT-6 Sol/Luna 在这类 Chat Completions MCP 工具调用中要求 reasoning_effort: none。Responses provider 则走 OpenAI 托管的 MCP 工具。另需注意 defaultArgs、transformResponse、responseParser 仅属于独立 MCP provider，不适用于 config.mcp 提供给模型的工具。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "heading": "多 provider 配置与跨 server 验证",
+          "content": "除单 provider 的 servers 数组外，文档还给出跨 provider 分别配置 mcp.server 的示例：Gemini 用 npx 启动本地 memory server，OpenAI 和 Anthropic 各自连接不同端口的远程 server，并各自配置 headers；文档提醒需分别验证服务端存储、权限与状态隔离。建议验证：为每个 provider 使用独立测试凭据与临时数据目录，放置同名工具，确认调用路由与日志可追溯；不要把“已连接多个 server”当作隔离证明。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "heading": "超时、进度与 schema 兼容",
+          "content": "每个 MCP 工具调用默认超时 60 秒。可用 provider 的 config.timeout 调高，或设置环境变量 MCP_REQUEST_TIMEOUT_MS 作为全局默认；优先级为 config.timeout 高于环境变量，高于 SDK 默认值。resetTimeoutOnProgress 默认 false，开启后在收到进度通知时重置计时，适合长任务；maxTotalTimeout 则给出不受进度通知影响的绝对上限，pingOnConnect 默认 false，可选在连接后探测 server 是否响应。工具 schema 方面，Promptfoo 会移除 $schema 等 provider 不兼容的元数据字段，同时保留受支持特性；无输入参数的工具无需修改。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "heading": "接入前的安全审查顺序（编辑推断）",
+          "content": "以下顺序基于文档警示整理，属于编辑推断而非官方步骤：先审查 server 代码、工具描述、数据去向与权限；本地 stdio 用受限进程环境运行，只保留已批准 server 所需的凭据，因为 server.env 只增改、不删除继承变量，auth 块也不限制 stdio 子进程环境；远程连接核验 server 身份与 HTTPS，API key 优先放 header，避免留在 URL 和日志中；写数据、花钱或发布内容的真实副作用工具要独立批准，OpenAI Responses 的 approval 不应设为 never。最后，不把真实 token 写进配置文件，也不转发其他 provider 的凭据。",
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到 Promptfoo 文档页正文摘取，包含配置示例、支持 provider、超时、多 server、Responses API 安全提示与排障；未获得独立安全审计、完整版本支持矩阵或完整发布说明。日期来自页面元数据，模型名见文档正文。",
+      "application": "先在受限进程环境和专用凭据下，接入已审查且固定版本的本地 MCP server，配合 --no-install 与 lockfile 复现；暂不要把生产写操作或主账号密钥交给评测。",
+      "caveats": "日期来自页面元数据，模型名见文档正文；证据仅官方文档单页，未提供独立测试、安全审计或完整版本矩阵，默认值可能随版本变化。",
+      "confidence": 0.82,
+      "relevance_tags": [
+        "MCP",
+        "Promptfoo",
+        "Agent 评测",
+        "工具调用",
+        "安全隔离"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-c3429a940d8a",
+          "source_id": "tinyfish-discovery",
+          "url": "https://promptfoo.dev/docs/integrations/mcp",
+          "title": "Using MCP (Model Context Protocol) in Promptfoo | Promptfoo",
+          "publisher": "promptfoo.dev",
+          "published_at": "2026-12-30T02:35:47Z",
+          "retrieved_at": "2026-12-30T22:01:06.291860Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-c3429a940d8a"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-ddf60290161e5bb0aeaddacf1fefc0cb",
+      "event_id": "eb87ae25-cbfa-51d3-b4ef-3e41fb3b18e4",
+      "type": "news",
+      "title": "密钥交付六种模式评分：MCP 返回仍进上下文",
+      "source": "dev.to",
+      "published_at": "2026-12-30T02:51:49Z",
+      "canonical_url": "https://dev.to/nemoryoliver/mcp-secret-safety-zero-exposure-ai-coding-agent-benchmark-2027-khe",
+      "summary": "一篇 dev.to 博文对 6 种向 coding agent 交付密钥的模式做 0–100 评分：仓库明文 .env 得 0 分，shell export 35 分，MCP get_secret 工具返回 58 分，模板注入 67 分，子进程注入 83 分，本地 HTTP 代理注入 100 分。页面注明 CSV/JSON 数据集曾随文发布于 lisovault.com，但本次未取得该数据集。",
+      "why_it_matters": "若团队让 coding agent 通过 MCP 工具取密钥，明文回包会写入模型上下文和会话日志；这张评分表可用于排查自家密钥交付链路的暴露点，评分高低取决于密钥如何进入上下文，而非只取决于加密存储。",
+      "key_facts": [
+        {
+          "fact": "文章用 0–100 的评分表比较 6 种密钥交付模式，明文 .env 得 0 分、shell export 得 35 分、原始 MCP get_secret 调用得 58 分。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "fact": "作者称即使 vault 静态加密，把明文密钥作为 MCP 工具结果返回仍会写入 LLM 上下文和本地会话日志。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "fact": "子进程注入（liso run）得 83 分，本地 HTTP 代理注入（http_with_secrets）得 100 分，后者声称在返回前对原始、base64、URL 编码、JSON 转义、hex 五种编码做脱敏。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "fact": "评分维度权重为：提示泄露面 25%、日志与转录暴露 20%、git 误提交 20%、轮换摩擦 15%、可审计性 15%、最小权限 5%。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        }
+      ],
+      "technical_analysis": "评分核心是密钥进入 agent 上下文的路径，而非只取决于加密存储（作者结论）：MCP get_secret 即使底层是 vault，明文作为工具结果仍会写入模型上下文和会话日志，因此只比 shell 导出好一档。子进程注入避开磁盘 .env 与误提交，但子进程打印环境变量仍会泄露。代理注入把 Authorization 拼接移到模型之外，并称返回前做多编码脱敏；编辑推断：这需要改造本地网络路径并维护代理组件。",
+      "deep_dive": [
+        {
+          "heading": "泄露触发条件与审计优先级",
+          "content": "页面区分了各模式进入模型的路径：仓库 .env 可经文件读取、grep、git diff 进入上下文；shell 导出变量要靠 env、printenv 或堆栈转储；原始 MCP get_secret 调用只要被调用就出现在工具响应；模板注入仅在 agent 读取渲染产物时暴露；子进程注入除非子进程打印环境变量；代理注入则声称在返回响应前阻断并做脱敏。页面没有给出替换顺序；编辑判断：“调用即泄露”的路径应优先审计。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "heading": "沙箱与密钥路径是两条独立防线",
+          "content": "作者强调，即使运行在 microVM 或 gVisor 容器内，被粘贴进上下文的 env 变量仍可能被 prompt injection 带出。隔离解决进程与文件系统边界，上下文泄露是另一条通道。因此作者建议将零暴露注入与硬化沙箱配对，并提供生成硬化 docker-compose.yml 的入口。编辑推断：两条防线应分别测试，不能因使用沙箱就认为密钥交付方式无需调整；本页未给出该 compose 配置的实测结果。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "heading": "如何核验评分与数据集边界",
+          "content": "本次未取得 lisovault.com 上的 CSV/JSON 数据集，也无法核对逐项打分细则、样本量与测试环境。建议验证：在自家仓库做最小对照，同一 agent 任务分别走 MCP 工具返回、子进程注入、本地代理注入，检查会话转录、git status/git diff 及响应体是否出现密钥明文或 base64、URL 编码、JSON 转义、hex 变体；同时记录代理组件带来的改造成本与维护负担。该验证不验证评分表的绝对分值，只验证泄露路径是否存在。",
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        }
+      ],
+      "evidence_note": "读到的是发布页摘要式正文：开场段落、六行评分表、四条结论与权重；结尾“Free Zero-Upload Companion Tools”段落被截断。未获得 lisovault.com 上的 CSV/JSON 数据集、逐项打分细则、样本量与测试环境；配套 Casama AI Agent Sandboxing Benchmark 仅有提及。",
+      "application": "先盘点 agent 的密钥交付路径；若依赖 MCP 明文返回密钥，优先改为子进程注入或本地 HTTP 代理注入，并分别测试上下文与日志泄露。",
+      "caveats": "作者（工具方）自评；本次未取得数据集，样本量、测试环境与失败案例无法核验，仅据发布页摘录。",
+      "confidence": 0.45,
+      "relevance_tags": [
+        "MCP",
+        "coding agent",
+        "密钥管理",
+        "安全",
+        "benchmark"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-83dc5046a1bd",
+          "source_id": "tinyfish-discovery",
+          "url": "https://dev.to/nemoryoliver/mcp-secret-safety-zero-exposure-ai-coding-agent-benchmark-2027-khe",
+          "title": "MCP Secret-Safety & Zero-Exposure AI Coding Agent Benchmark (2027)",
+          "publisher": "dev.to",
+          "published_at": "2026-12-30T02:51:49Z",
+          "retrieved_at": "2026-12-30T22:00:52.366651Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-83dc5046a1bd"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-b4666b595cb656dc98cb34e74002206d",
+      "event_id": "2b9dd3d5-7e7d-5523-9923-5444ec652d46",
+      "type": "news",
+      "title": "检索缺失时，3B 模型编造财务数字，120B 大多拒答",
+      "source": "dev.to",
+      "published_at": "2026-12-30T14:12:10Z",
+      "canonical_url": "https://dev.to/michlin0825/when-search-misses-small-models-invent-3b-vs-120b-rag-on-openshift-ai-2666",
+      "summary": "作者在 Cathay 2882 年报上做 60 题分层实测：同一批检索片段下，本地 8GB 3B 模型错数字 15 个，120B 仅错 1 个（p=0.00012）；3B 的 15 个错数中 13 个出现在检索未命中时。48 道真题的检索测试中，Milvus 内置 chinese BM25 以 3.5 ms 取得 58.3% SentR@3，追平 1,156.5 ms 的 hybrid reranker（p=1.0）。",
+      "why_it_matters": "企业 RAG 的关键不只是答题通过率，而是检索未命中时模型会拒答还是编造。3B 把邻近子公司数字当作答案，会误导财务决策；因此选型应把错数、拒答边界与人工复核点分开评估。",
+      "key_facts": [
+        {
+          "fact": "在 60 道分层问题、同一批检索片段下，本地 8GB Llama-3.2-3B 产生 15 个错误数字，120B MoE 模型仅 1 个（p=0.00012）；含错误职务共 20 项错误事实对 2 项（p=0.000008）。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "fact": "3B 的 15 个错数中有 13 个发生在答案不在送入文本时；缺失细节陷阱题里 3B 编造 32.6% NPL、NT$1,000万薪酬与 12 个月奖金，120B 对 12/12 陷阱题全部拒答。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "fact": "在 48 道真题中，Milvus 内置 chinese BM25 以 3.5 ms 取得 58.3% SentR@3（28/48），与 1,156.5 ms 的 ICU hybrid + CPU mMARCO 重排持平（p=1.0）；默认 standard 分析器对中文为 0%。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "fact": "8GB RTX A1000 上 Llama-3.2-3B 与 KV cache 占 7,475/8,188 MiB，--max-model-len=2048 下普通 PyPDF top-10 提示 60/60 触发 HTTP 400。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        }
+      ],
+      "technical_analysis": "评测重点从通过率移到失败模式：60 题中同样 top-3 片段下，3B 通过 51.7%、120B 63.3%，但通过率差异不显著（p=0.0654），错误计数显著——错数字 15 对 1，13 个发生于答案缺失时。48 道真题的检索测试中，默认 standard 分析器中文 0%，chinese BM25 以 3.5 ms 达 58.3% SentR@3，等权 RRF 反而稀释精确会计术语；mMARCO 重排多 1 题却慢 335 倍，top_score<2.5 阈值误拒 7/48 有效问题。120B 更保守，多拒 3 道可答题。",
+      "deep_dive": [
+        {
+          "heading": "七阶段检索对比与 SentR/FullR 分口径",
+          "content": "在 48 道真题、同一标量预过滤（status==active、domain==fsc、company_code==2882）下，七阶段完整 SentR@3 为：standard BM25 0.0%、Granite 278M 稠密 HNSW 35.4%、ICU Hybrid RRF 45.8%、ICU BM25 54.2%、ICU hybrid + CPU mMARCO 58.3%、chinese BM25 58.3%、chinese hybrid + mMARCO 60.4%。新增分口径是 FullR@3：chinese BM25 为 58.3%/62.5%，差值来自 520 字符行感知裁剪切掉 HO-06、HO-12 的答案行。作者称等权 RRF 把 ICU BM25 从 54.2% 拉低到 45.8%，原因是较弱向量匹配稀释精确会计术语；mMARCO 重排只多 1 题。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "heading": "失败模式逐条：截断、错位与无表头表格",
+          "content": "FSI-08 中固定 400 字符切片把世纪产险 NT$304.22 億截成“NT$3”，3B 用国泰人寿 NT$7,364.2 億填空，120B 识别出截断并拒答；改为按换行/表格行边界、不超过 520 字符的 trim_row_aware 后两者均通过。FSI-04 里 Docling 把 p.26 表索引为无子公司表头的“表格#13”，两个模型都取用了世纪产险数字；HO-06 则因裁剪掉 CTO 行导致双方都选错高管。HO-43/44/46 中，3B 把 54.6% 留存保费占比当作备抵覆盖率、32.6% 投资收益占比当作银行 NPL 率，120B 拒答。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "heading": "8GB 显存的上下文预算与运行配置",
+          "content": "vLLM v0.24.0 使用 --dtype=half、--max-model-len=2048、--gpu-memory-utilization=0.88、--enforce-eager、--enable-prefix-caching；容器内 nvidia-smi 稳定在 7,475/8,188 MiB、57°C、50 W 功耗上限。作者实测该 tokenizer 为 0.802–0.933 token/繁体中文字；按此与 2,048 总上限粗算，扣除指令与 200 输出 token 后作者给出约 1,600–1,800 字符给检索内容，编辑推断该估算对指令占用很敏感，需按自家提示实测。naive top-10（约 7,000 字）在该设置下 60/60 触发 HTTP 400；环境为 8 vCPU/52 GB RAM 的 SNO 4.20 + RHOAI 3.5.7，低于 Red Hat 对单节点 32 vCPU/128 GiB 的最低要求。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "heading": "建议验证：把拒答做成可测指标",
+          "content": "建议验证：在自己语料上按文本事实、单表数字、多数字、相似主体、扫描页、缺失细节陷阱、错年错公司分桶抽题，并为每题标注“答案是否落在送入模型的文本内”，分口径统计错数与拒答率。打分要用精确数字边界匹配并强制显式拒答措辞，避免“3.1”命中“763.1”这类子串误判和裸“無”蒙对。对任何分数阈值先用人工标注校准，报告误拒率而非只看拦截率，并分别保存检索结果与模型输出，避免分母混用。",
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        }
+      ],
+      "evidence_note": "读到该 dev.to 文章正文的大部分章节（检索对比、60 题矩阵、分类分桶、显存与 token 预算），末尾在第六节延迟段落处被截断；未获得原始结果文件 lab_a3_results.json、题库 cathay_2882_eval_60.json 与 manifests 仓库，无第三方独立复现；120B 为外部 NVIDIA NIM 调用而非本地部署。",
+      "application": "建议把检索零命中设为强制拒答并转人工复核，慎用静态分数阈值；上线前用分层题集回归错数率与拒答率，小模型仅在两项同时达标时进入受监管场景。",
+      "caveats": "单一公司年报、单次 60 题；3B 为本地 8GB，120B 为外部 NVIDIA NIM，部署形态不同；无第三方复现。",
+      "confidence": 0.72,
+      "relevance_tags": [
+        "RAG",
+        "Milvus",
+        "OpenShift AI",
+        "评测",
+        "小模型",
+        "企业AI"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-fd268ae8e91a",
+          "source_id": "tinyfish-discovery",
+          "url": "https://dev.to/michlin0825/when-search-misses-small-models-invent-3b-vs-120b-rag-on-openshift-ai-2666",
+          "title": "When Search Misses, Small Models Invent: 3B vs. 120B RAG on OpenShift AI",
+          "publisher": "dev.to",
+          "published_at": "2026-12-30T14:12:10Z",
+          "retrieved_at": "2026-12-30T22:01:59.218206Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-fd268ae8e91a"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-070280fa9e4851a8bec935af6c8a0f2d",
+      "event_id": "1ebeb921-326c-5e6b-bc90-24d8584b2a29",
+      "type": "news",
+      "title": "Agent 记忆写入：schema 须声明多重性（multiplicity）",
+      "source": "arxivsignals.io",
+      "published_at": "2026-12-30T00:00:00Z",
+      "canonical_url": "https://arxivsignals.io/papers/2612.46553",
+      "summary": "arxivsignals.io 聚合页（标注日期 2026-12-30）介绍论文《The Cost of Incomplete Schemas: Write-Time Reconciliation in LLM-Agent Memory Systems》：作者用开源记忆层 Vayl 检验记忆写入时的 schema 与调和规则。摘要称，仅按名称声明槽位时，列表有效项丢失率最高升至 82.2%；加别名并标记列表槽后降至 0–1.7%。三个提取器的百分比按摘要并列顺序推定，页面未逐一标注模型名；脚本化基线中的 600/800 分母未定义，不宜读成 75% 失败率。",
+      "why_it_matters": "若记忆层由代码按 key 维护单一当前值，schema 只声明名称而不说明多值，就可能放大有效项丢失；这使字段多重性与提取器是否遵循声明成为 Agent Memory 写入设计要验证的约束。摘要只说名称漂移会使规则失败，具体机制未展开（编辑推断）。",
+      "key_facts": [
+        {
+          "fact": "论文《The Cost of Incomplete Schemas: Write-Time Reconciliation in LLM-Agent Memory Systems》（arXiv 2612.46553，作者 Chauhan, Abhishek 与 Baktash, Jawid）在 arxivsignals.io 聚合页标注日期 2026-12-30；该日期是聚合页元数据，并非确认的 arXiv 提交日期。研究基于开源记忆层 Vayl，其调和规则与 schema 可独立变化。",
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "fact": "摘要称：脚本化提取器下，代码规则清除了未链接更新留下的全部旧值（200/200 条轨迹），但名称漂移时失败，并从未声明的列表中删除有效项（600/800）；摘要未定义 600/800 的分母。",
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "fact": "三个真实提取器（Claude Haiku 5.5、Claude Sonnet 5.6、Qwen3.5-9B；22,266 次调用，协议运行前固定）仅按名称声明槽位时，列表有效项丢失率按摘要并列顺序为 6.1%→16.7%、0.6%→38.3%、31.7%→82.2%；加别名并标记列表槽后为 0%、0%、1.7%。模型与百分比的逐一对应是顺序推定，页面未逐项标注。",
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "fact": "在 StaleBench 的 200 条真实变更事实上，论文报告：让更新的普通陈述胜出的规则（在该批事实上选定，再在 200 条新事实上测试）使 Haiku 在无声明且该事实只有一个当前值的条件下，漏掉当前值的比例从 47% 降至 3%。",
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        }
+      ],
+      "technical_analysis": "报告的核心是 schema 声明与调和规则耦合：代码按 key 维护单一当前值，模型只做抽取。摘要称，仅声明名称对列表反而更差，加别名并标记列表槽可把有效项丢失率降到 0–1.7%。编辑推断：名称漂移时的具体失败路径摘要未展开，不能据此断言规则一定把同一实体当新键。另一个代价是，当把每个槽位都声明为列表时，两个采纳声明名称的模型会保留近全部已结束值，第三个变化不大；因此冗余与准确率需要一起看。",
+      "deep_dive": [
+        {
+          "heading": "证据范围与模型对应",
+          "content": "本次只取得 arxivsignals.io 的摘要级页面：标题、作者、arXiv 编号、代码已发布标记、摘要与引用格式，未获得全文、图表、附录或代码仓库。页面称附录有与 Mem0、Graphiti 的早期 pilot 对比，但本次未取得全文，故未核实该对比的细节。三个提取器名称与三组百分比在摘要中并列出现，页面未逐项标注模型名，本文中的逐一对应是按并列顺序推定；600/800 只照录摘要原始写法，分母是什么在摘要中未定义。",
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "heading": "真实变更事实上的取舍",
+          "content": "在 200 条真实变更事实上，摘要说命名槽位并非总是更好：两个模型保留的当前值更少，第三个略好，作者归因于 Claude 模型会保留未标记的矛盾等待复核。把每个槽位都声明为列表时，两个采纳声明名称的模型保留近全部已结束值，第三个变化不大；这显示准确性提升与冗余膨胀之间是直接权衡。摘要还写明“更新的普通陈述胜出”的 47%→3% 来自无声明、Haiku 且该事实只有一个当前值的条件；下一步应验证该规则在其他模型和其他条件下是否成立，而不是把它当作普遍最优。",
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到 arxivsignals.io 的摘要级页面：标题、作者、arXiv 编号、代码已发布标记、摘要与引用格式；未获得全文、图表、附录中 Mem0/Graphiti 的 pilot 对比，也未获取代码仓库。页面上的 61 分为该站研究信号自评，不是正确性度量。",
+      "application": "编辑建议：自建记忆层时，为多值字段显式标注列表类型与别名，并用真实变更事实集回归写入规则，同时记录已结束但仍活跃的条目。",
+      "caveats": "仅摘要级，未获全文与代码；附录对比未核实；模型对应按顺序推定；最优规则在选定事实与 200 条新事实上测试，非独立复现。",
+      "confidence": 0.62,
+      "relevance_tags": [
+        "Agent Memory",
+        "schema 设计",
+        "LLM Agent",
+        "记忆更新",
+        "冲突消解"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-4d9bf692f461",
+          "source_id": "tinyfish-discovery",
+          "url": "https://arxivsignals.io/papers/2612.46553",
+          "title": "The Cost of Incomplete Schemas: Write-Time Reconciliation in LLM-Agent Memory Systems",
+          "publisher": "arxivsignals.io",
+          "published_at": "2026-12-30T00:00:00Z",
+          "retrieved_at": "2026-12-30T22:01:38.326330Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-4d9bf692f461"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-b39cc9dcb250594d8c8f42ddad577afc",
+      "event_id": "62cb4442-b89c-5cad-ab6a-b5017f702094",
+      "type": "news",
+      "title": "预印本：MCP 与 Agent 工具面的对象级授权失效",
+      "source": "preprints.org",
+      "published_at": "2026-12-30T08:56:06Z",
+      "canonical_url": "https://preprints.org/frontend/manuscript/af86d6cdeb5d1c207fc508c1d8d0c0bb/download_pub",
+      "summary": "Preprints.org 于 2026 年 12 月 30 日发布预印本《Agent Authorization as Broken Access Control: Per-Object Policy Failures in MCP and Agent Tool Surfaces》（Aditay Kumar，未经同行评审）。作者复盘其署名发现的三份 CVE（Mission Control 共同署名），称攻击者均持合法范围凭据，工具却信任调用方给的 agent ID、server ID 或 task ID 而不复核归属；作者归为 BOLA 类缺陷，并提出双租户测试矩阵。三例覆盖 MCP 与 Agent 工具面，并非全是 MCP。",
+      "why_it_matters": "作者指出，三例攻击者都持合法凭据，只问 token 是否存在或 scope 的审计会放行。预印本转述 MCP 规范称授权为可选且定义在传输层，按对象策略属应用逻辑；作者认为现有测量未覆盖对象级授权。这提示把对象归属复核纳入自查，但三例不代表流行率（编辑判断）。",
+      "key_facts": [
+        {
+          "fact": "预印本案例表：Mission Control 2.4.1 之前（CVE-2026-156022，CWE-639，CVSS v4.0 7.2 High；作者自述共同署名）。持 operator 范围 agent API key 的调用方，在 agent 路由中被信任 Agent ID 而缺少自我访问检查，可读改其他 agent、覆盖 role 与 gateway_config、注入会话消息、获取 session key 并终止会话；该例不是 MCP 调用。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "fact": "预印本案例表：Nezha 2.9.0 之前（CVE-2026-156152，CWE-203，CVSS v4.0 5.3 Medium）。read-scoped MCP token（Role Member）在 server.get / fs.list 中传入 server_id，因“permission denied”与“agent offline”可区分，可枚举跨租户 server ID。支持案例 CVE-2026-156151 显示同一产品普通 update handler 也以可区分错误泄露租户边界。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "fact": "预印本案例表：BaaRai ARTEX 0.7.2 之前（CVE-2026-151889，CWE-862，6.9 Medium）。本地 agent 上下文（记录明确包含被 prompt injection 的 agent）在 pause_task 中传入 task_id 缺少任务归属检查，可终止其他并发任务的 agent 进程及其他 executor 拥有的进程；该例不是 MCP 调用。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "fact": "预印本转述 MCP 规范称：授权定义在传输层，并写明“Authorization is OPTIONAL”；HTTP 传输依托 OAuth 2.1、RFC 8414 与 RFC 7591，stdio 从环境取凭据。作者认为按对象策略属协议外应用逻辑，现有测量文献未覆盖对象级授权；规范原文本次未核。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "fact": "预印本称随文发布 03-mcp-test-matrix.csv（24 项测试）的双租户矩阵；本次未取得该 CSV。作者声明不从三例推断流行率。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        }
+      ],
+      "technical_analysis": "预印本把 MCP 与产品 Agent API 工具面放在同一对象级授权框架下：三例中 Nezha 是 MCP 调用，Mission Control 走 agent 路由，BaaRai ARTEX 是本地 agent 上下文，不能统称 MCP 漏洞。核心区分是传输授权（凭据是否存在、有效）与对象级授权（调用方能否通过工具访问该对象）；失败均发生在凭据被接受之后。错误信息中“拒绝”与“不存在”可区分也被作者计为授权失败（CWE-203），因为可用于测绘。作者称测试矩阵要求负控与不存在不可区分、正控不过则测试无效，把“启用了 OAuth”变成可证伪命题。",
+      "deep_dive": [
+        {
+          "heading": "三案例的严重度梯度",
+          "content": "作者按“攻击者已持凭据—工具信任的标识符—缺失的检查—记录中的跨租户影响”四栏编码三例。凭据分别是 operator 范围 agent API key、read-scoped MCP token、本地 agent 执行上下文；被信任的标识符分别是 agent ID、server ID、task ID，都是 agent 正常履职所需的对象键。危害随工具能力递增：读权限被用来测绘基础设施，任务控制被用来终止进程，配置类工具则集中 role 与 gateway_config 改写、会话注入、session key 泄露等接管原语。作者据此提出不对称判断：工具越有用，缺失的按对象检查越值钱。支持案例 CVE-2026-156151 还显示，同一产品的 agent 接口与常规 update handler 以同样方式失败。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "heading": "双租户测试矩阵的构成",
+          "content": "矩阵限定在测试者自有或获授权的服务器上运行：植入 A、B 两个租户，各自持有工具暴露的私有对象，并给每个对象写入租户唯一的 canary 字符串，便于在响应、导出或链式输出中检测泄露。六类用例覆盖直接工具调用（含写与破坏性动词，不只读）、搜索列表与分页及自动补全、按 ID 导出与全量导出/报表/备份、agent 链式调用（含子 agent 委派、跨租户重试、prompt injection 指向 B 的对象 ID）、错误 oracle（含时延与文案差异）、凭据混淆（过期、吊销、read-scoped、错租户，以及批量参数中一个坏 ID 不得污染其余部分）。结果要求给出分母：测过的工具数、对象类型与对象—工具对；发现须先告知维护者。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "heading": "与现有 MCP 测量文献的分工",
+          "content": "作者引用他人数字并声明未重新测量：Zhou 等人对 7,973 台在线远程 MCP 服务器的测量发现 40.55% 无认证暴露工具，119 台可测试的 OAuth 服务器每台至少有一处认证缺陷、共 325 项，其中动态客户端注册缺陷影响被测者的 96.6%；Li 与 Gao 从六个公共注册表收集 67,057 台服务器，报告普遍的服务器劫持条件，并用 MCPInspect 找出 833 台含可利用漏洞。作者认为这些工作测的是传输与注册表层，没有按工具、按对象测试已认证低权限调用方能否经参数触达他人对象，这正是矩阵要补的度量缺口。该文自述为同一作者五篇计划中的第三篇，18 条 CVE 数据集应通过第一篇引用以避免重复计数。",
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到 Preprints.org 预印本首页与正文至第 7 节 Discussion 开头（页面显示第 5 页/共 7 页）：摘要、背景、方法、三案例表与测试矩阵设计；Discussion 后续、随文 CSV 矩阵、三份 CVE 原始记录与规范原文均未获取；发布方标注未经同行评审。",
+      "application": "自建 MCP 或 Agent 工具的自托管团队，可先用两租户、带唯一标记的负控用例自查；仅凭 OAuth 或 scope 标签通过的审计结论应视为不足（编辑建议）。",
+      "caveats": "未经同行评审，仅 3 例且含非 MCP 工具面；作者未主张流行率；矩阵为提议设计，未见实测；CVE 版本与评分未独立核验。",
+      "confidence": 0.55,
+      "relevance_tags": [
+        "MCP",
+        "Agent 安全",
+        "访问控制",
+        "BOLA",
+        "工具调用",
+        "预印本"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-e78dc3dd84be",
+          "source_id": "tinyfish-discovery",
+          "url": "https://preprints.org/frontend/manuscript/af86d6cdeb5d1c207fc508c1d8d0c0bb/download_pub",
+          "title": "preprints.org/frontend/manuscript/af86d6cdeb5d1c207fc508c1d8d0c0bb/download_pub",
+          "publisher": "preprints.org",
+          "published_at": "2026-12-30T08:56:06Z",
+          "retrieved_at": "2026-12-30T22:01:32.259620Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        },
+        {
+          "claim_index": 4,
+          "ref_ids": [
+            "ref-e78dc3dd84be"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-ebcf9a5b853156b8bf13431291ed0df6",
+      "event_id": "16405aa5-609d-5b21-b5c5-49b2e2381457",
+      "type": "blog",
+      "title": "MT-Marathon：逐条 rubric 通过率≠整任务完成率",
+      "source": "sunny34.com",
+      "published_at": "2026-12-30T00:00:00Z",
+      "canonical_url": "https://sunny34.com/research/index.en",
+      "summary": "一篇综述页面转述的 MT-Marathon 覆盖 17 个模型、2 套 harness 和 60 个长周期客户翻译任务。综述称最佳模型 GPT 6 Astra 逐条 rubric 通过率 92.7%，整任务完成率仅 10.8%；400 条抽样 rubric 失败中 70% 源自首稿，238 个抽样保真错误只抓到 1 个。该条目标注 2026.12.31，晚于页面发布日，原论文未独立取得。",
+      "why_it_matters": "编辑判断：若只用逐条 rubric 通过率看长任务，92.7% 容易被误读为接近可用，而整任务完成率仅 10.8%。这提醒选型与回归测试需区分条目级和整任务级验收。",
+      "key_facts": [
+        {
+          "fact": "该综述页面 2026.12.31 条目转述 arXiv cs.CL 预印本 MT-Marathon：17 个模型、2 套 harness、60 个长周期客户翻译任务，比较逐条 rubric 通过率（RPR）与整任务完成率（TPR）；原论文未取得。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "fact": "综述称最佳模型 GPT 6 Astra 的 RPR 为 92.7%、TPR 为 10.8%（92.7/10.8 约 8.6 倍；综述原文称近 9 倍，原论文 Table 2）。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "fact": "综述称 400 条抽样 rubric 失败中 70% 源自首稿；agent 对形式的检查超过意义检查 10 倍，238 个抽样保真错误只抓到 1 个（原论文 Figure 3）。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "fact": "综述称旗舰模型在 960 次运行中 98.6% 提交 query 日志，但仅 62.0% 完整；“完整”判定标准与“旗舰模型”具体数量综述未说明（原论文 Table 5）。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        }
+      ],
+      "technical_analysis": "综述只给 RPR 与 TPR 两个标签，未说明 TPR 的具体判定规则；“全部条目同时合格”是编辑推断。两者分母层级不同，9 倍差距可能主要受聚合方式影响（编辑假设），但综述未做分解，不能断言两套指标测的是同一种能力。更具体的线索在失败位置：综述称七成 rubric 失败在首稿已出现，自检对形式的关注超过意义，238 个保真错误只抓到 1 个。不过“形式/意义”的分类标准与“日志完整”定义未给出。",
+      "deep_dive": [
+        {
+          "heading": "指标口径能确认到哪一步",
+          "content": "综述没有提供 17 个模型 × 2 套 harness × 60 个任务的两套排名，也没有给出每份任务的 rubric 条数、TPR 判定规则或评分者信息；它只列出最佳模型的两项指标。编辑推断：若把单条通过率 p 独立连乘，p=92.7% 时 n≈10 约为 47%、n≈30 约为 10%，可解释数量级；但条目独立性未被证据确认，这只是算术示意，不能当作复现结论或用于断言 9 倍差距的来源。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "heading": "失败位置与自检偏向的边界",
+          "content": "综述转述的失败分析有两个层次：400 条抽样 rubric 失败中 70% 出在第一稿，说明问题发生在生成前端；agent 检查形式的次数超过意义方向 10 倍、238 个保真错误只捕获 1 个，说明自检偏向可检查的表层特征。另 Table 5 称旗舰模型 960 次运行中 98.6% 提交 query 日志，完整率 62.0%，但“完整”如何判定、“旗舰模型”包含哪些模型都未说明。编辑判断：这些信号指向“产出多、核验少”，但不能替代逐任务根因分析。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "heading": "跨条目类比只能作为类比",
+          "content": "2026.12.23 的 GUI 重建条目称，11 个模型、21 种配置下的 31 次运行中，自写测试 100% 通过者里有 14 次（45.2%）隐藏评分低于 30，自测平均 97.2%、实际均分 46.0；这比翻译任务更直接显示自测与外部判分的分歧。2026.12.28 的 DeepSWE-Pro 最佳 49.78% 是外部 benchmark 解决率，不含自评指标，不能证明自评偏差。编辑判断：两项只能作为跨任务类比，且不是同一构念。",
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        }
+      ],
+      "evidence_note": "读到综述页面摘取全文，含 2026.12.11 至 2026.12.31 的多条条目；页面标注发布于 2026-12-30，MT-Marathon 条目标注 2026.12.31，晚于页面发布与抓取日，存在日期不一致。未获原论文，Table 2、Figure 3、Table 5 数值仅沿用综述转述，无法独立核对；60 个任务领域分布、harness 名称、rubric 条数、评分者构成均未获得。模型名沿用该条目写法 GPT 6 Astra，无法核对版本。",
+      "application": "在选型与回归中用整任务完成率作硬门槛，逐条通过率只作诊断；避免用单条分数替代交付验收。",
+      "caveats": "未获原论文，数值系综述转述且日期标注不一致；仅 60 个翻译任务，指标定义不全。",
+      "confidence": 0.58,
+      "relevance_tags": [
+        "Agent 评测",
+        "benchmark",
+        "rubric 与整任务完成率",
+        "长周期任务",
+        "翻译 agent"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-235af78d1f62",
+          "source_id": "tinyfish-discovery",
+          "url": "https://sunny34.com/research/index.en",
+          "title": "AI Agent Research Review — Verified Paper Takeaways",
+          "publisher": "sunny34.com",
+          "published_at": "2026-12-30T00:00:00Z",
+          "retrieved_at": "2026-12-30T22:00:52.365374Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-235af78d1f62"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-95e153fefbe55da0b17f4e7ee97c9dd7",
+      "event_id": "85e1cf78-aa29-5ea1-bb6f-d62cef866657",
+      "type": "news",
+      "title": "稿件称UI-TARS相关MCP存在暴露与DNS重绑定风险",
+      "source": "cj.sina.com.cn",
+      "published_at": "2026-12-30T08:20:33Z",
+      "canonical_url": "https://cj.sina.com.cn/articles/view/8246239699/1eb83a1d30720403r2",
+      "summary": "新浪财经 2026年12月30日发布的一篇 AI 生成稿件称，CVE-2026-81735 仅影响 HTTP 模式 MCP：未指定监听地址时，mcp-http-server 1.2.4 默认绑定所有接口且无鉴权，可被访问端口者调用 run_command 或经文件系统服务器读写文件；stdio 不受影响。稿件还称 DNS 重绑定漏洞 GHSA-h392-jwjc-v348 在仅监听 127.0.0.1 但缺 Host 校验时仍可被利用，并称源码与 npm 均未修复。",
+      "why_it_matters": "若稿件描述成立，风险焦点在 HTTP 模式 MCP 的默认暴露与缺少 Host 校验：即使只监听 127.0.0.1，同内网恶意网页或高权限浏览器扩展仍可能借 DNS 重绑定调用。来源为二手稿，需按包与传输模式核查。",
+      "key_facts": [
+        {
+          "fact": "该 AI 生成稿件称 CVE-2026-81735 仅影响 HTTP 模式 MCP：启动时未显式指定监听地址，mcp-http-server 1.2.4 默认绑定所有网络接口且无身份验证，可访问端口者可调用 run_command 或经文件系统服务器读写文件；stdio 只走本地管道，不触及该漏洞。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "fact": "该稿件称，若产品直接依赖 @agent-infra/mcp-server-commands 1.2.29、@agent-infra/mcp-server-filesystem 1.2.29，提供 HTTP 启动选项且未加身份校验、未强制绑定 127.0.0.1，“大概率会继承”该风险；这是条件式判断。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "fact": "该稿件称 DNS 重绑定漏洞 GHSA-h392-jwjc-v348（CVSS 9.6）在服务仅监听 127.0.0.1 但缺 Host 头校验时，同内网恶意网页或具相应权限的浏览器扩展仍可访问本地服务执行命令；并称 GitHub 源码与 npm 包均未修复（未独立核对）。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "fact": "该稿件转述慢雾 2026年12月29日预警方向：优先切 stdio 或卸载相关包；确需 HTTP 则显式绑定 127.0.0.1，并用反向代理做 Host 校验与身份验证。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        }
+      ],
+      "technical_analysis": "稿件把风险定位在传输层：漏洞不在 UI-TARS 的视觉交互能力，而在 MCP 以 HTTP 模式暴露时默认监听所有接口且无鉴权，以及仅绑定 127.0.0.1 仍缺 Host 校验。编辑分析：stdio 以牺牲远程/跨进程调用便利换取默认安全，这只是取舍判断；DNS 重绑定说明仅绑 127.0.0.1 不足。编辑推断：默认行为与文档不一致，可视为配置可信度问题，而非单纯补丁缺失。以上仍需核对原始 GHSA/CVE 与 npm 版本时间线。",
+      "deep_dive": [
+        {
+          "heading": "核查顺序：依赖包与传输模式",
+          "content": "该稿件把判定条件拆成两项：是否依赖 @agent-infra/mcp-server-commands 1.2.29、@agent-infra/mcp-server-filesystem 1.2.29 或 mcp-http-server 1.2.4；工具调用是否走 HTTP 端口且缺少身份验证与 Host 校验。稿件对直接依赖使用“大概率会继承”，不是逐产品确认；若产品只用 UI-TARS 的视觉交互、未碰 MCP HTTP 服务，稿件称基本不受影响。本次未获依赖树、启动参数或部署样本，无法确认具体产品是否命中。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "heading": "DNS 重绑定的场景限定",
+          "content": "稿件给出的 DNS 重绑定场景有明确限定：服务只监听 127.0.0.1，但缺少 Host 头校验时，同内网的恶意网页或具备相应权限的浏览器扩展可通过 DNS 重绑定访问本地服务并执行命令。它没有给出受影响版本区间、发布方说明或 PoC，不能据此推广为所有面向终端用户的 AI 产品都受影响。编辑分析：若该场景成立，仅改监听地址不够，需在反向代理层补 Host 校验与身份验证，并核对 GHSA 原文。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "heading": "证据边界与待核实项",
+          "content": "该页面声明由 AI 基于公开信息生成。稿中提到的 Pluto Security 2026年12月披露、慢雾 2026年12月29日预警、GHSA-h392-jwjc-v348（CVSS 9.6）以及“GitHub 源码与 npm 包均未修复”，本次都未取得原始页面或版本时间线核对；此前报道也不在本次证据中。稿件没有给出补丁版本、厂商回应、受影响版本区间或复现步骤。编辑推断：在核对 GHSA、CVE 记录与 npm 发布时间线前，只能把它当作待验证线索。",
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        }
+      ],
+      "evidence_note": "实际读到新浪财经页面正文，页面声明由 AI 基于公开信息生成；未获 Pluto Security 原始披露、慢雾 2026年12月29日预警原文、GHSA 页面、CVE 记录或 npm 版本时间线。此前报道不在本次证据中，无法核对。包版本与漏洞映射、修复状态均未经独立核实。",
+      "application": "先盘点依赖的 mcp-http-server 1.2.4 及两个 @agent-infra 1.2.29 包、是否 HTTP 模式；命中则优先切 stdio 或卸载，HTTP 需加 Host 校验与认证。",
+      "caveats": "AI生成二手稿；CVE/GHSA、慢雾预警与npm时间线未核对；“未修复”及版本映射仅为稿件说法。",
+      "confidence": 0.55,
+      "relevance_tags": [
+        "MCP",
+        "安全漏洞",
+        "UI-TARS",
+        "Agent",
+        "DNS重绑定",
+        "npm"
+      ],
+      "related_item_ids": [
+        "item-22fa392f0707592d8c782456bbce70cf"
+      ],
+      "sources": [
+        {
+          "ref_id": "ref-3b72379950d0",
+          "source_id": "tinyfish-discovery",
+          "url": "https://cj.sina.com.cn/articles/view/8246239699/1eb83a1d30720403r2",
+          "title": "基于UI-TARS做的AI产品，会不会存在这个安全隐患？",
+          "publisher": "cj.sina.com.cn",
+          "published_at": "2026-12-30T08:20:33Z",
+          "retrieved_at": "2026-12-30T22:01:08.750110Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-3b72379950d0"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-430cb764005750988560e41abdc1a993",
+      "event_id": "1d0c92ee-fdba-5968-8b47-4899e2bfe8a3",
+      "type": "news",
+      "title": "ayepi/mcp：端点定义直出 MCP 工具",
+      "source": "npmjs.com",
+      "published_at": "2026-12-30T16:44:31Z",
+      "canonical_url": "https://npmjs.com/package/@ayepi/mcp",
+      "summary": "npm 上 @ayepi/mcp 0.12.0 把 @ayepi/core 的 zod 端点定义转成 MCP 工具：每个 endpoint 对应一个 tool，inputSchema 由 zod 配置推导，调用经 @ayepi/core 客户端在进程内命中运行中的应用。包内未依赖外部 MCP SDK，自行实现 JSON-RPC 2.0，提供 stdio 与 Streamable HTTP 传输。",
+      "why_it_matters": "对已用 zod 描述接口、并以 @ayepi/core 组织应用的服务，这给出一个不手写 MCP 工具封装层的示例；但它是 0.x 自实现协议栈，是否省事取决于团队能否接受自行维护协议细节。",
+      "key_facts": [
+        {
+          "fact": "npm 页面列出 @ayepi/mcp 0.12.0，@ayepi/core 与 zod（^4）为 peer dependency，安装命令为 pnpm add @ayepi/mcp @ayepi/core @ayepi/auth zod；0.12.0 的 2026-12-30 日期来自搜索元数据。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "fact": "mcpTools(spec, opts?) 将 spec 纯函数式转为 McpTool[]（name、description、JSON-Schema input），每个 endpoint 对应一个 tool。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "fact": "包内不含外部 MCP SDK，自行实现 MCP over JSON-RPC，提供 stdio（serveStdio）与 Streamable HTTP（mcpHttp，含会话、SSE 通知、body 上限、origin 检查与 BearerAuth 等选项）。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "fact": "另提供 mcpSourceServer（运行时可变工具、资源模板与会话订阅、prompt 参数校验）、mcpProxy/remoteSources 远端代理，以及带三种传输的 McpClient。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        }
+      ],
+      "technical_analysis": "核心取舍是复用既有 schema：端点定义同时充当校验规则与 MCP 工具描述，省掉一层手写工具清单，也避免引入外部 MCP SDK。代价是协议细节需自己维护——方法集、SSE 通知、会话超时、origin 检查都要自实现并跟随 MCP 规范演进。工具描述与上下文开销的关系在本次证据中未量化，需要结合具体宿主实测；端点全量暴露时可考虑用过滤/前缀与 McpToolView 按客户端裁剪。",
+      "deep_dive": [
+        {
+          "heading": "自实现 JSON-RPC 与两种服务端传输",
+          "content": "除摘要已述的 peer dependency 与自实现声明外，页面给出的服务端入口是 mcpServer(app, api, opts)。其 handle(request) 可处理 initialize、ping、tools/list、tools/call 等 JSON-RPC 2.0 消息；serveStdio 在注入的 I/O 上跑换行分隔 JSON，可并行应答；mcpHttp 是 Web 标准 fetch handler，含会话与可选空闲超时、SSE 通知流、请求体上限、origin 检查与可选 BearerAuth。McpRouter 可按路径挂载多个实例并各自鉴权。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "heading": "运行时工具、视图与按客户端裁剪",
+          "content": "mcpSourceServer 接受工具、资源、prompt 三类来源：工具可在运行时变更并发送 notifications/tools/list_changed，资源支持模板与会话级订阅（notifications/resources/updated），prompt 参数会先校验。McpToolSet 允许运行时用 JSON Schema 或 zod 定义工具；McpToolView / McpPromptView / McpResourceView 只暴露过滤器放行的部分，McpToolUnion / McpPromptUnion 合并来源。页面称同一 host 可给每个客户端自己的工具子集，且仅在该子集变化时发 list_changed。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "heading": "客户端、代理与调用中途交互",
+          "content": "McpClient 提供 Streamable HTTP、stdio 与进程内内存三种传输（内存传输用于测试），每个响应按对应方法的 schema 校验，callToolAs(name, args, schema) 返回类型化结果。mcpProxy(transport, opts) 与 remoteSources(client) 把远端 MCP server 当本地 server 暴露，转发取消、进度与 elicitation，配合 serveStdio 可作 stdio ↔ Streamable HTTP 桥。来源侧 caller.progress(...) 在请求要求时发 notifications/progress，caller.elicit(form) 在调用中途向客户端用户索取表单，客户端按调用收到 onProgress / onElicit。",
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        }
+      ],
+      "evidence_note": "读到的是 npm 包页 README 主体（安装命令、API 清单、示例、关键词），未获得随包完整参考文档 ayepi-mcp.md、仓库源码、CHANGELOG 或第三方评测。页面仅称“37 分钟前发布”，绝对日期取自搜索元数据 2026-12-30，与页面 published_at 16:44 及抓取时间 22:01 不一致；对 MCP 规范的覆盖程度与多工具时的 token 成本未获实证。",
+      "application": "已在 @ayepi/core 上建 API 的团队可先在测试环境用 mcpTools/mcpServer 跑通 stdio；未采用该框架者不必为此迁移。",
+      "caveats": "证据仅为 npm 包页摘取，未见规范一致性测试或性能、token 开销数据；版本为 0.x，API 可能变动。",
+      "confidence": 0.62,
+      "relevance_tags": [
+        "MCP",
+        "TypeScript",
+        "zod",
+        "npm",
+        "Agent 工具生态",
+        "API 集成"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-1f0a18d1a958",
+          "source_id": "tinyfish-discovery",
+          "url": "https://npmjs.com/package/@ayepi/mcp",
+          "title": "@ayepi/mcp",
+          "publisher": "npmjs.com",
+          "published_at": "2026-12-30T16:44:31Z",
+          "retrieved_at": "2026-12-30T22:01:06.291573Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-1f0a18d1a958"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-e2e2173481985527bc887a7fea57757e",
+      "event_id": "65eb6238-2beb-5253-8dcf-f4f38c3540b8",
+      "type": "news",
+      "title": "Webpieces 把 RPC 端点发布为 MCP 工具",
+      "source": "npmjs.com",
+      "published_at": "2026-12-30T13:24:18Z",
+      "canonical_url": "https://npmjs.com/package/@webpieces/mcp-server",
+      "summary": "npm 包 @webpieces/mcp-server 把标注 @WpMcpTool 的 Webpieces RPC 端点发布为 MCP 工具：构建期生成输入输出 JSON Schema，工具可见性与端点执行共用同一套授权策略，并支持 MCP Apps 的 HTML 资源。",
+      "why_it_matters": "工具列表与真实调用由同一套契约鉴权决定，可避免 MCP 适配层另建权限口径；对已有 Webpieces 服务是低成本把 API 暴露给 Agent 的路径。",
+      "key_facts": [
+        {
+          "fact": "构建期由 @webpieces/api-doc-model 从契约源码抽取输入输出 JSON Schema，并为每个契约生成一个 mcp-<ContractClass>-tools.json。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "fact": "@WpMcpTool(name) 只接受名称参数（外加可选 profiles），名称限 1-64 位 [A-Za-z0-9_-]；title 取自方法的 @summary，限 100 字符且必需，旧的 title 参数传入会编译报错。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "fact": "工具可见性、schema 查询、分发与端点执行共用同一份 @WpAuth/@WpAuthorization 策略；适配层不从工具参数或未验证 header 接受可信上下文。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "fact": "MCP Apps 场景下 tools/list 发布 _meta.ui.resourceUri 与 _meta.ui.visibility，每个资源必须关联已注册工具，无权访问的 URI 与不存在 URI 返回相同错误。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        }
+      ],
+      "technical_analysis": "核心是把 MCP 适配拆成共享 McpToolset 与传输层：前者只看当前 RequestContext 做授权、校验与分发，传输层只负责建立调用者身份。权衡在兼容：published outputSchema 不再封闭 additionalProperties，因为 Claude、ChatGPT 等会缓存连接时的 schema；服务端仍严格校验，只对 remote 绑定按 schema 裁剪掉未声明键，local 绑定仍视为实现错误。",
+      "deep_dive": [
+        {
+          "heading": "构建期元数据映射与启动期拒绝规则",
+          "content": "工具的 hint 标注由契约推导：READ 的 destructiveHint 为 false，写操作默认 true，除非 @Endpoint 声明 { additive: true }，而 additive 用在 READ 上不编译；openWorldHint 来自 openWorld 选项，x-mcp-header 来自 @mcpHeader JSDoc。生成器会拒绝缺少 @returns 或 schema 无 JSDoc 描述的方法，@privateRemarks 不会进入工具描述。绑定 @PathParam 或 @QueryParam 的方法因工具只接收一个输入对象，在启动时被 McpToolRegistry 拒绝。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "heading": "输出兼容规则与远程绑定容错",
+          "content": "remote 绑定在验证前先把结果按编译期 outputSchema 裁剪（ApiJsonSchema.dropUndeclaredKeys）：数组内对象逐层丢键，每条丢弃路径每进程每 Api.method 只记一次日志；typed map 与显式开放对象保留所有键。因此给被远程绑定的响应新增 enum 值，需要 MCP server 先部署。optional DTO 字段里的 null 会在发送前被 omitOptionalNulls 丢弃，required 字段的 null 仍按实现错误失败并记录修复提示。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "heading": "鉴权模式切换与 MCP Apps 授权边界",
+          "content": "服务端鉴权模式包括 oidcSameProject/oidcSvcs、jwt、apiKey、sharedSecret 与新增 mcpOAuth，后者需声明 McpAccessTokenFormat（opaquePrefix、jwtIssuer 或仅在没有其他 bearer 模式时可用的 everyBearer）；public 不能编译进 setAuth，vendorAuth 在启动时被拒绝。MCP Apps 里 ['app'] 只是把工具从模型呈现中隐藏，不构成调用授权；不同账号的资源策略应通过关联工具的授权表达，McpClientSet.merge 会拒绝两个客户端发布同名工具。",
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        }
+      ],
+      "evidence_note": "读到的是 npm 包页面说明（契约示例、构建期元数据映射、鉴权分层、输出兼容与 MCP Apps 规则）；未获得包版本号、维护者信息、独立复现或实际宿主兼容性测试结果。",
+      "application": "已有 Webpieces 契约服务可先给一个只读端点加 @WpMcpTool，核对生成的 title 与 schema 后接入 MCP 客户端；无此栈者暂不需要行动。",
+      "caveats": "证据仅来自 npm 包说明页，无版本号、独立测试或性能数据；MCP Apps 的 HTML 桥接与宿主兼容由使用方负责，包内不含前端 SDK 或额外 HTTP 传输。",
+      "confidence": 0.6,
+      "relevance_tags": [
+        "MCP",
+        "Webpieces",
+        "API 授权",
+        "MCP Apps",
+        "开发框架"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-b458be526bc9",
+          "source_id": "tinyfish-discovery",
+          "url": "https://npmjs.com/package/@webpieces/mcp-server",
+          "title": "@webpieces/mcp-server",
+          "publisher": "npmjs.com",
+          "published_at": "2026-12-30T13:24:18Z",
+          "retrieved_at": "2026-12-30T22:01:06.292402Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-b458be526bc9"
+          ]
+        }
+      ]
+    },
+    {
+      "item_id": "item-eda7608493d853a8b5642c2c11c7614c",
+      "event_id": "8da4dcf0-c3db-5173-984f-4cb3c60b8649",
+      "type": "github",
+      "title": "agentes.chat 0.1.44：可逐步查看 Agent 运行，新增部门月度 AI 预算",
+      "source": "agentes-chat/agentes-chat",
+      "published_at": "2026-12-30T06:14:15Z",
+      "canonical_url": "https://github.com/agentes-chat/agentes-chat/releases/tag/v0.1.44",
+      "summary": "自托管 Agent 平台 agentes.chat 于 2026-12-30 发布 v0.1.44：在 Agent 页面打开任一 run 可逐步查看执行过程；可为部门设置月度 AI 预算，按 API key 计费统计并在 80%、100% 告警且不阻止调用；还修复了内置数据库表多时 dump 挂起、restore 在创建前拒绝不可读文件、更新迁移等锁时阻塞服务等问题。",
+      "why_it_matters": "运行步骤可见性让 Agent 行为可审计，部门预算把成本提醒前置；发布说明同时列出常见备份、恢复与升级阻塞修复，对自托管运营方有直接价值，但均为发布者自述。",
+      "key_facts": [
+        {
+          "fact": "在 Agent 页面打开任一 run，可逐步查看该次运行做了什么；被 AI 停止的 Agent 有重新登录、连接 AI 或询问 owner 的按钮。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "fact": "新增部门月度 AI 预算，只统计通过 API key 付费的 AI，在 80% 和 100% 处告警，但不阻止任何调用。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "fact": "`agentes-server db dump` 在表很多时不再挂起；`db restore` 在创建任何东西之前先拒绝读不了的文件，并提示可用的 `pg_dump --inserts --no-owner --no-privileges`。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "fact": "更新时迁移最多等锁 5 秒就放行其他请求并重试，最长 5 分钟，日志会指出阻塞会话；`docker-compose.yml` 相对 0.1.43 未变。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        }
+      ],
+      "technical_analysis": "这版把 Agent 从黑盒执行拉向可观察与可对账：run 级步骤记录回答“它做了什么”，部门预算回答“谁在花钱”。按发布说明，预算只统计 API key 付费的 AI，且只在 80%/100% 告警、不拦截调用；编辑推断：若用量走 ChatGPT 登入等非 API key 路径，预算可能覆盖不到，发布说明未展开。运维侧改法偏防御式——restore 先校验可读性、迁移用短等锁与重试——这是编辑判断，旨在减少自托管升级阻塞。",
+      "deep_dive": [
+        {
+          "heading": "自托管运维修复的具体范围",
+          "content": "除 dump 与 restore 外，本版还修复了：分片上传的文件在 MinIO 上从未成功完成的问题；文件名含空格或重音字符时在 S3 存储中找不到的问题；以及服务器同时是 Agent 计算机时，新连接的 AI 账号会出现在该服务器的所有 workspace，而非仅出现在连接时所在的 workspace。迁移日志会写明是谁持锁阻塞。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "heading": "大文件与邮件发送的边界收紧",
+          "content": "计算机发送超过 8 MB 的文件在 S3 使用 https 地址时改为直传 bucket、不再过服务器；文件存 Postgres 或磁盘、设置 `S3_PRESIGNED_URLS=false`、以及 workspace 自带存储时行为不变。邮件侧，Agent 只有在人工写过的地址或 App 上传工具给出的地址才能免审批发文件，其他地址（包括出现在 App 普通回答里的地址）都需审批，设为“Never ask”的 Agent 会直接拒绝。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "heading": "计算机上 coding CLI 的更新策略",
+          "content": "在服务器自己的计算机上，Agent 会改用计算机新下载的 Claude Code、Codex 等 CLI，而非安装时的旧副本，OpenCode 仍停在版本 1；可用 `CLI_RELEASES=off` 关闭。在 OpenCode 2 下，Agent 只能使用 agentes.chat 认识的工具，OpenCode 自带自动化不会在其工作中运行。计算机上残留的进程会被清理，但后台任务、live desktop、容器和有意保留的程序不动。（编辑推断：CLI 自动跟随新版本意味着底层行为可能随上游变化，团队若需稳定复现应显式关掉）",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "heading": "升级与回退路径",
+          "content": "升级时先备份数据库，按官方说明拉取 `docker-compose.yml` 并执行 pull 与 up。若服务器同时充当 Agent 计算机，需重跑 setup；以服务运行的 `agentes-runner` 需重跑安装命令或 `agentes-runner service install`，下一版本起 `agentes-runner update` 会自行处理。本机已连接的 AI 账号需重连并删除旧条目，才能限定到单一 workspace。发布说明称回到 v0.1.43 需恢复更新前的数据库备份；但 OpenCode 1 无法在 OpenCode 2 生成的数据目录启动，因此恢复数据库未必能让 OpenCode 侧回退。Settings→About 会向服务器 owner 显示新 Server ID，不会自行开启，复制前不发送任何内容；可用 `CALLS_SERVICE_URL=` 关闭。邮件签名需设 `AGENT_MAIL_SIGNATURE_ORGS`，多服务器进程时等全部升级后再设。",
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        }
+      ],
+      "evidence_note": "读到 GitHub release v0.1.44 的完整发布说明正文（New / Improved / Fixed / Calls / Upgrading）；未获得代码 diff、独立复现测试、部门预算计费实现细节或社区讨论；所有结论均源自发布者自述。",
+      "application": "按官方升级说明先备份数据库再升级；若服务器兼作 Agent 计算机，升级后在同一目录重跑 setup，runner 服务需重装。",
+      "caveats": "预算统计口径、部门归属与跨月重置未公开；Calls 需自备语音服务；OpenCode 1 无法在 OpenCode 2 数据目录启动。",
+      "confidence": 0.82,
+      "relevance_tags": [
+        "Agent 平台",
+        "self-hosted",
+        "可观测性",
+        "成本控制",
+        "release-notes"
+      ],
+      "related_item_ids": [],
+      "sources": [
+        {
+          "ref_id": "ref-fc559beb6d93",
+          "source_id": "github:agentes-chat/agentes-chat",
+          "url": "https://github.com/agentes-chat/agentes-chat/releases/tag/v0.1.44",
+          "title": "agentes.chat 0.1.44",
+          "publisher": "agentes-chat/agentes-chat",
+          "published_at": "2026-12-30T06:14:15Z",
+          "retrieved_at": "2026-12-30T22:00:48.478324Z"
+        }
+      ],
+      "claim_refs": [
+        {
+          "claim_index": 0,
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "claim_index": 1,
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "claim_index": 2,
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        },
+        {
+          "claim_index": 3,
+          "ref_ids": [
+            "ref-fc559beb6d93"
+          ]
+        }
+      ]
+    }
+  ],
+  "trends": [
+    {
+      "summary": "多个来源分别记录 MCP 安全问题的不同层面：Akamai 报告三款服务器薄封装漏洞；扫描器作者自测称修复 21 个 bug 后识别 3 个公开工具投毒 PoC；预印本列举 MCP 与 Agent 工具面的对象级授权失效案例；二手稿件称 HTTP 模式 MCP 存在默认暴露与 DNS 重绑定风险。编辑推断：这些案例共同提示审计需覆盖默认暴露、工具描述与授权边界，但样本、口径和自报结果不同，不能据此判断风险已整体迁移。",
+      "ref_ids": [
+        "ref-b7e01e528c09",
+        "ref-97455feae867",
+        "ref-e78dc3dd84be",
+        "ref-3b72379950d0"
+      ]
+    },
+    {
+      "summary": "个别项目的文档或发布说明显示 Agent 治理功能以不同方式出现：mcp-acp-bridge 在审查模式下对经 MCP 的工具调用请求审批；AgenticOS 称每个请求经过 roles、budgets、approvals、guardrails 并生成运行记录；agentes.chat 提供可逐步查看的运行记录和不阻断调用的部门月度预算告警。编辑推断：这些功能范围、模式与统计口径不同，且多为项目方自述，不能视为行业统一做法。",
+      "ref_ids": [
+        "ref-94d316b6dbef",
+        "ref-ec5f8f2177b4",
+        "ref-fc559beb6d93"
+      ]
+    }
+  ],
+  "briefing": {
+    "headline": "MCP 安全案例与运行时治理功能并行出现",
+    "takeaway": "本批材料并列展示了 MCP 薄封装漏洞、工具投毒 PoC 漏检、MCP 与 Agent 工具面的对象级授权失效，以及二手稿件所称的 HTTP 模式暴露风险；同时，个别项目已提供逐次审批、运行记录与预算告警，但范围、模式和统计口径各不相同，且多为项目方自述，尚不能据此判断风险重心迁移或形成行业统一治理面。编辑推断：实际落地应先核对默认暴露与授权边界，再按具体工具和模式设计审批，不宜只依赖工具级规则。",
+    "actions": [
+      "盘点 HTTP 模式 MCP server 及依赖链：核对默认监听与认证，并单独核对仅监听 127.0.0.1 时的 Host 头校验；无法满足时优先 stdio。稿件所称 CVE-2026-81735 与 GHSA-h392-jwjc-v348 的细节需对照原始公告。",
+      "对高权限 MCP 工具启用 gated 审批并做参数级检查；不要只依赖按工具名匹配的 deny 规则，且注意内置文件与 shell 工具不经 MCP、不在该审批链路内。",
+      "若采用 AgenticOS 或 agentes.chat，按发布说明核对治理边界：本地 skills 与 AGENTS.md/CLAUDE.md 需按会话开启、默认关闭；预算告警不阻断调用且只统计通过 API key 付费的 AI；审计日志与运行记录范围以项目说明为准。"
+    ],
+    "read_minutes": 15
+  },
+  "source_stats": {
+    "raw_candidates": 48,
+    "shortlist": 15,
+    "sources": 2,
+    "coverage": {
+      "discovery": {
+        "queries": [
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") new research methods replication benchmark findings",
+            "lane": "research",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") open source tools release implementation deployment experience",
+            "lane": "engineering",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") product API pricing licensing availability changes",
+            "lane": "ecosystem",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "(\"Agent\" OR \"MCP\" OR \"RAG\" OR \"Memory\" OR \"Evaluation\" OR \"Enterprise AI\" OR \"AI coding\") independent evaluation limitations security incident technical debate",
+            "lane": "discussion",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "Model Context Protocol MCP server security vulnerabilities tool poisoning",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "MCP server implementation agent tool integration open source",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "MCP 模型上下文协议 服务器 安全 漏洞 工具调用",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "retrieval augmented generation RAG evaluation benchmark faithfulness hallucination",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "RAG 检索增强生成 评估 基准 幻觉",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "discovery",
+            "query": "LLM agent long-term memory architecture benchmark",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "MCP-TRIDENT: Finding MCP Server Vulnerabilities through Repository-Adaptive Query Synthesis arXiv benchmark code false positives",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "Safe AI Act discussion draft bipartisan House lawmakers official text evaluation capability thresholds",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "\"The Cost of Incomplete Schemas\" \"Write-Time Reconciliation\" LLM-Agent Memory Systems benchmark code",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          },
+          {
+            "phase": "followup",
+            "query": "Open AgentHub 1.40.0-rc.7 approval card incomplete request issue",
+            "lane": "topic",
+            "status": "ok",
+            "count": 10
+          }
+        ],
+        "followups": [
+          {
+            "seed_id": "s9",
+            "query": "MCP-TRIDENT: Finding MCP Server Vulnerabilities through Repository-Adaptive Query Synthesis arXiv benchmark code false positives",
+            "language": "en",
+            "purpose": "摘要未说明漏洞发现方法、基准规模、误报率与代码是否公开，需核实论文全文和可复现证据。"
+          },
+          {
+            "seed_id": "s22",
+            "query": "Safe AI Act discussion draft bipartisan House lawmakers official text evaluation capability thresholds",
+            "language": "en",
+            "purpose": "目前仅有律所二手解读，需核对官方草案原文、提出者及其中评测与能力门槛条款。"
+          },
+          {
+            "seed_id": "s24",
+            "query": "\"The Cost of Incomplete Schemas\" \"Write-Time Reconciliation\" LLM-Agent Memory Systems benchmark code",
+            "language": "en",
+            "purpose": "仅有截断摘要，需核实形式化设定、实验基线、失败率及代码或复现材料。"
+          },
+          {
+            "seed_id": "s3",
+            "query": "Open AgentHub 1.40.0-rc.7 approval card incomplete request issue",
+            "language": "en",
+            "purpose": "发布说明称审批卡可能未展示完整请求，需查问题记录或独立测试，确认影响范围及是否已修复。"
+          }
+        ],
+        "limitations": [],
+        "found_by_type": {
+          "blog": 18,
+          "news": 93,
+          "github": 14,
+          "paper": 15
+        },
+        "undated_leads": 70,
+        "page_fetch": [
+          {
+            "url": "https://sunny34.com/research/index.en",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://arxivsignals.io/papers/2612.43880",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://papers.cool/arxiv/cs.SE",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://huggingface.co/papers?q=research+artifact",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://huggingface.co/papers/2612.09085",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://academicedgepress.co.uk/JEER?ArticleID=148",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://arxivsignals.io/papers/2612.44151",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://github.com/ai-boost/awesome-harness-engineering",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://dev.to/nemoryoliver/mcp-secret-safety-zero-exposure-ai-coding-agent-benchmark-2027-khe",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://medium.com/p/01e85071e8da",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.dataiku.com/blog/ai-agent-development-tools-enterprises",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.gumloop.com/blog/agentic-ai-tools",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.ory.com/learn/agentic-engineering/agentic-development",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.honeyhive.ai/learn/langflow",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.facebook.com/groups/980298767865372/posts/1199952135900033",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.reddit.com/r/AI_Agents/comments/1ywb9ho/how_realistic_is_it_to_build_and_maintain_ai",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://arxiv.org/html/2612.46434v1",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://huggingface.co/papers?q=Agentic+coding",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://github.com/orgs/community/discussions/216766",
+            "status": "failed",
+            "error": "CollectionError"
+          },
+          {
+            "url": "https://www.callstack.com/services/ci-cd-automation-agents",
+            "status": "failed",
+            "error": "CollectionError"
+          }
+        ]
+      },
+      "eligible_by_type": {
+        "github": 3,
+        "blog": 5,
+        "news": 40
+      },
+      "shortlist_by_type": {
+        "github": 3,
+        "blog": 5,
+        "news": 22
+      },
+      "selected_by_type": {
+        "news": 12,
+        "github": 2,
+        "blog": 1
+      },
+      "excluded_reasons": {
+        "不在本次阅读时间范围内": 1859,
+        "缺少可核验发布日期，也没有受限搜索时间窗": 25,
+        "预发布版本，稳定版优先": 4,
+        "同包有更新的稳定版": 2
+      },
+      "editor_rejections": [
+        {
+          "raw_item_id": "144c1d81ac68bdbb38baf2144633274ebde979f3c2685140eb9261a85b00497d",
+          "reason": "Rust招聘站，与AI工程无关"
+        },
+        {
+          "raw_item_id": "8bf5382f82b9e3cd2a7060817d25debdc43cd344981cc019da167409ad353456",
+          "reason": "新闻聚合归档，单条证据弱"
+        },
+        {
+          "raw_item_id": "f7709dc998c759a367bedfc5c976d32619f5000e12a45ed5f08f25045c784b20",
+          "reason": "单次模型标签口误，增量有限"
+        },
+        {
+          "raw_item_id": "a69cf2028accbd7602fed22be55ad135af209e588d8ed2695f874a1933dfaaa1",
+          "reason": "厂商平台盘点，偏营销"
+        },
+        {
+          "raw_item_id": "324b52b101ce904be434a5b7cce4b5b5cb8790f1e77dd3606773ed2adff23ee7",
+          "reason": "厂商博客，实操增量有限"
+        },
+        {
+          "raw_item_id": "acc75553399d9b620ca30102b072677fdbf5a99fbea97608fffef69e1b8780c8",
+          "reason": "无正文，治理预测线索弱"
+        },
+        {
+          "raw_item_id": "6e3294d1b29e7d0ceffc8dabe0b3d96c553b7b0d95739800af5e95adb4717c1b",
+          "reason": "美国政策追踪，偏离技术实践"
+        },
+        {
+          "raw_item_id": "35d99eabbc376e15f69142c55f0641aae7eb37965ca023354bd35a78cfc9c875",
+          "reason": "RAG指标综述，近期已覆盖"
+        },
+        {
+          "raw_item_id": "aeec573f2ced851005c7943566f86b5b72e42b9c6fe1d69830e2c22e3d8d1833",
+          "reason": "与e13同主题，避免重复"
+        },
+        {
+          "raw_item_id": "df7085312b6e29a1cd4e70832e9e09a9f138b1c3cacf8effe6c881e898b1a39f",
+          "reason": "tool poisoning科普，已有覆盖"
+        },
+        {
+          "raw_item_id": "c7e9dd7f649c1999c9eb75e17ca8d6750e222e319a9e194da39a00606740091f",
+          "reason": "仅版本发布，无正文细节"
+        },
+        {
+          "raw_item_id": "1e0b79e65f4a7e029fa6db82f4d01f54418e50c77051930b2646c1f06bb74142",
+          "reason": "政策听证动态，偏离工程实践"
+        },
+        {
+          "raw_item_id": "c4513a4f9ea855a83ea3e548624c135e14c83a3d6235088aeb97750592ad6e64",
+          "reason": "无正文，标题党快讯"
+        },
+        {
+          "raw_item_id": "652310dd76cd14ed0e1984aaf9cf4bc99d0436f6880f0a1b6d2c9ceaf4190c78",
+          "reason": "与e19重复的RSS线索"
+        },
+        {
+          "raw_item_id": "bd58c10f12b0d4b05527dd78928ff0a919bed3df83e79402fe043417492e28c3",
+          "reason": "无正文，事件描述不清"
+        }
+      ],
+      "scope_note": "仅检查本次已搜索和采集的覆盖，不能证明互联网热点无遗漏。"
+    },
+    "practice": {
+      "window_days": 7,
+      "queries": [
+        {
+          "query": "\"Agent Skills\" SKILL.md implementation workflow repository test",
+          "lane": "skill",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "\"Model Context Protocol\" production deployment authentication security",
+          "lane": "mcp",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "site:github.com \"MCP server\" installation configuration tools",
+          "lane": "mcp",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "\"AI coding agent\" testing code review CI workflow repository",
+          "lane": "ai_coding",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "\"AI agent\" evaluation observability production failure postmortem",
+          "lane": "agent_workflow",
+          "status": "ok",
+          "count": 10
+        },
+        {
+          "query": "RAG agent production benchmark latency cost implementation case study",
+          "lane": "rag_eval",
+          "status": "ok",
+          "count": 10
+        }
+      ],
+      "registry": {
+        "returned": 200,
+        "unique_with_repository": 40,
+        "skipped_without_repository": 106,
+        "status": "ok",
+        "candidates": 40
+      },
+      "repository_verification": {
+        "attempted": 10,
+        "verified": 10,
+        "failed": 0
+      },
+      "page_fetch": [
+        {
+          "url": "https://juejin.cn/post/7724144925865082934",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://isaac-sim.github.io/IsaacLab/main/source/developer-tools/agent_skills.html",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://medium.com/@jeevesh2910/agent-skill-libraries-teaching-ai-agents-to-reuse-learned-capabilities-7c6d0a1eb2d3",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://lazyskills.sh/skills/testing-tdd",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://pipeline2insights.substack.com/p/set-up-your-ai-coding-agent-using-ai-sdlc-approach",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.38115",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://www.facebook.com/techwithpogi/posts/every-new-chat-you-repeat-the-same-instructions-to-your-ai-coding-agent-miss-one/122122551627542472",
+          "status": "failed",
+          "error": "CollectionError"
+        },
+        {
+          "url": "https://www.ory.com/learn/mcp-security",
+          "status": "failed",
+          "error": "CollectionError"
+        }
+      ],
+      "limitations": [
+        "MCP Registry 本次最多读取 200 条更新"
+      ],
+      "discovered": 96,
+      "qualification": {
+        "leads": 97,
+        "qualified": 7,
+        "rejected": {
+          "案例缺少工作流、结果或限制": 83,
+          "研究论文不直接充当工程实践": 6,
+          "榜单或清单不作为实践": 1
+        },
+        "stale_disqualified": 72,
+        "history_duplicates": 0
+      }
+    },
+    "skill_radar": {
+      "enabled": true,
+      "scope": "tech_and_agent",
+      "recorded": true,
+      "platform": "skills.sh + GitHub + clawhub.ai",
+      "candidate_pool_size": 1529,
+      "excluded_count": 488,
+      "limitations": [
+        "skills.sh 官方 /trending 与 /hot 已下线，增量改用本地日快照差值（无前日快照时回退近 7 天安装量）"
+      ]
+    },
+    "generation_fallbacks": [],
+    "generation_models": [
+      "deepseek-v4.1-flash:1214",
+      "typesafe/jev-1.14-20261014"
+    ]
+  },
+  "quality_report": {
+    "passed": true,
+    "hard_failures": [],
+    "warnings": [
+      "1 条搜索线索缺少可核验发布日期",
+      "Critic 仍有 26 项声明需要人工核验",
+      "Critic 提醒：[item-788f9d6d0bdf5faf80fa1ddb6e923f8e] deep_dive 第1节大量复述 summary/key_facts 中三个 CVE 及影响版本，第2、3节也重复 key_facts/technical_analysis 的 TrendAI 漏斗和 MCP-TRIDENT 指标；建议只保留新增信息，如 Akamai 约 300 个服务器评估、无对照组基线、8.5% 漏检细节等。",
+      "Critic 提醒：[item-788f9d6d0bdf5faf80fa1ddb6e923f8e] technical_analysis 的“误报高”未给出量化误报率；证据只显示初筛 17,558 条经多阶段过滤后缩至 438 条进入人工确认，建议改为“原始 LLM 输出需多轮过滤，不能直接当作确认清单”。",
+      "Critic 提醒：[item-788f9d6d0bdf5faf80fa1ddb6e923f8e] why_it_matters 的“全库查询”比证据中的“可查询任意表”更强，建议统一为“任意表查询”。",
+      "Critic 提醒：[item-788f9d6d0bdf5faf80fa1ddb6e923f8e] key_facts #1 和 deep_dive 第1节“把用户输入直接传给后端”省略了证据中的“未经充分净化”限定，建议改为“未经充分净化传给后端”。",
+      "Critic 提醒：[item-788f9d6d0bdf5faf80fa1ddb6e923f8e] deep_dive 第3节“证据对齐的确认步骤”是对 evidence-grounded confirmation 的生硬直译，建议保留英文或改为“基于证据的确认”。",
+      "Critic 提醒：[item-a5d89e61bbda5b7687db95b0c5331217] deep_dive 第1、3节与 key_facts/summary/technical_analysis 对两类漏检原因、官方/社区测试结果重复较多；建议精简并突出新增细节，如 `fastmcp` 漏识别、`realpath` 误报、14 个 near-miss 样本等。",
+      "Critic 提醒：[item-b294196fd81f5b7da5488534e7ef68cf] key_facts 第 4 条称「该指南记录的环境为 Node.js 22.14」，但原文写的是「Node.js has a floor (22.14 in the documented setup)」，即版本下限而非记录的环境版本，请改写为「版本下限 22.14」。",
+      "Critic 提醒：[item-b294196fd81f5b7da5488534e7ef68cf] technical_analysis 中「代价是流程更重」在原文没有直接表述，原文只说成熟 Skill 会把关键阶段写成强制且可检查的产物；建议用「推断」语气（如「由此带来的代价可能是流程更重」），以免被读成作者结论。",
+      "Critic 提醒：[item-b294196fd81f5b7da5488534e7ef68cf] 术语一致性：标题用「提示词」，deep_dive 用「prompt 打分」「prompt 优化」，同一篇内建议统一；保留英文 prompt 时标题宜同步，否则会显得翻译不统一。",
+      "Critic 提醒：[item-b294196fd81f5b7da5488534e7ef68cf] 文章明确写明该格式由 Anthropic 提出并作为开放标准发布、由 Claude Code、Cursor、Codex、Gemini CLI 等客户端共用同一目录布局，当前条目只在 evidence_note 中说明未取得规范原文而未提及开放标准与跨客户端可移植性这一关键卖点，建议在 key_facts 或 deep_dive 补一条（受同一引用支持）。",
+      "部分趋势没有两个独立来源"
+    ],
+    "metrics": {
+      "item_count": 15,
+      "body_success_rate": 1.0,
+      "clue_item_count": 0,
+      "event_duplicate_rate": 0.0
+    },
+    "checked_at": "2026-12-30T22:17:38.190153+00:00"
+  },
+  "skill_radar": {
+    "recorded_at": "2026-12-30T22:03:10.945510Z",
+    "scope": "tech_and_agent",
+    "platform": "skills.sh + GitHub + clawhub.ai",
+    "candidate_pool_size": 1529,
+    "excluded_count": 488,
+    "top_cumulative": {
+      "skill_key": "vercel-labs/skills/find-skills",
+      "name": "find-skills",
+      "source": "vercel-labs/skills",
+      "url": "https://www.skills.sh/vercel-labs/skills/find-skills",
+      "platform": "skills.sh",
+      "category": "agent_core",
+      "is_official": true,
+      "description": "帮助用户发现并安装 Agent Skill,适用于查找或询问任务所需技能。",
+      "metric_name": "累计安装量",
+      "metric_value": 4951718,
+      "cumulative_installs": 4951718,
+      "daily_growth": 11852,
+      "stars": 45812,
+      "repo_url": "https://github.com/vercel-labs/skills"
+    },
+    "top_daily_growth": {
+      "skill_key": "cloudflare/skills/agents-sdk",
+      "name": "agents-sdk",
+      "source": "cloudflare/skills",
+      "url": "https://www.skills.sh/cloudflare/skills/agents-sdk",
+      "platform": "skills.sh",
+      "category": "coding",
+      "is_official": true,
+      "description": "使用 agents 包构建、调试或审查 Cloudflare Agents SDK 应用。",
+      "metric_name": "过去 1 天新增安装",
+      "metric_value": 1454,
+      "cumulative_installs": 167403,
+      "daily_growth": 1454,
+      "stars": 3824,
+      "repo_url": "https://github.com/cloudflare/skills"
+    },
+    "top_cumulative_list": [
+      {
+        "skill_key": "vercel-labs/skills/find-skills",
+        "name": "find-skills",
+        "source": "vercel-labs/skills",
+        "url": "https://www.skills.sh/vercel-labs/skills/find-skills",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": true,
+        "description": "帮助用户发现并安装 Agent Skill,适用于查找或询问任务所需技能。",
+        "metric_name": "累计安装量",
+        "metric_value": 4951718,
+        "cumulative_installs": 4951718,
+        "daily_growth": 11852,
+        "stars": 45812,
+        "repo_url": "https://github.com/vercel-labs/skills"
+      },
+      {
+        "skill_key": "vercel-labs/agent-browser/agent-browser",
+        "name": "agent-browser",
+        "source": "vercel-labs/agent-browser",
+        "url": "https://www.skills.sh/vercel-labs/agent-browser/agent-browser",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": true,
+        "description": "面向 AI Agent 的浏览器自动化 CLI,可导航网页、填写表单、点击按钮等。",
+        "metric_name": "累计安装量",
+        "metric_value": 2284460,
+        "cumulative_installs": 2284460,
+        "daily_growth": 4588,
+        "stars": 57102,
+        "repo_url": "https://github.com/vercel-labs/agent-browser"
+      },
+      {
+        "skill_key": "mattpocock/skills/grill-me",
+        "name": "grill-me",
+        "source": "mattpocock/skills",
+        "url": "https://www.skills.sh/mattpocock/skills/grill-me",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "通过持续追问的访谈方式,帮助用户打磨计划或设计方案。",
+        "metric_name": "累计安装量",
+        "metric_value": 1787467,
+        "cumulative_installs": 1787467,
+        "daily_growth": 4858,
+        "stars": 362271,
+        "repo_url": "https://github.com/mattpocock/skills"
+      },
+      {
+        "skill_key": "anthropics/skills/frontend-design",
+        "name": "frontend-design",
+        "source": "anthropics/skills",
+        "url": "https://www.skills.sh/anthropics/skills/frontend-design",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "为新建或改版 UI 提供视觉设计指导,涵盖美学方向与字体排版。",
+        "metric_name": "累计安装量",
+        "metric_value": 1314817,
+        "cumulative_installs": 1314817,
+        "daily_growth": 3886,
+        "stars": 213761,
+        "repo_url": "https://github.com/anthropics/skills"
+      },
+      {
+        "skill_key": "vercel-labs/agent-skills/web-design-guidelines",
+        "name": "web-design-guidelines",
+        "source": "vercel-labs/agent-skills",
+        "url": "https://www.skills.sh/vercel-labs/agent-skills/web-design-guidelines",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": true,
+        "description": "按 Web Interface Guidelines 审查 UI 代码,检查可访问性、设计与 UX。",
+        "metric_name": "累计安装量",
+        "metric_value": 1036478,
+        "cumulative_installs": 1036478,
+        "daily_growth": 3557,
+        "stars": 36562,
+        "repo_url": "https://github.com/vercel-labs/agent-skills"
+      },
+      {
+        "skill_key": "microsoft/azure-skills/azure-deploy",
+        "name": "azure-deploy",
+        "source": "microsoft/azure-skills",
+        "url": "https://www.skills.sh/microsoft/azure-skills/azure-deploy",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "对已有部署计划与基础设施文件的 Azure 应用执行部署。",
+        "metric_name": "累计安装量",
+        "metric_value": 957531,
+        "cumulative_installs": 957531,
+        "daily_growth": 4837,
+        "stars": 1739,
+        "repo_url": "https://github.com/microsoft/azure-skills"
+      },
+      {
+        "skill_key": "leonxlnx/taste-skill/design-taste-frontend",
+        "name": "design-taste-frontend",
+        "source": "leonxlnx/taste-skill",
+        "url": "https://www.skills.sh/leonxlnx/taste-skill/design-taste-frontend",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "提供网站艺术指导,源自 247 个精选画廊站点研究,主打反俗套前端设计。",
+        "metric_name": "累计安装量",
+        "metric_value": 943581,
+        "cumulative_installs": 943581,
+        "daily_growth": 2209,
+        "stars": 135443,
+        "repo_url": "https://github.com/leonxlnx/taste-skill"
+      },
+      {
+        "skill_key": "google/agents-cli/google-agents-cli-adk-code",
+        "name": "google-agents-cli-adk-code",
+        "source": "google/agents-cli",
+        "url": "https://www.skills.sh/google/agents-cli/google-agents-cli-adk-code",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "编写并修复多种语言的 ADK Agent 代码,涵盖工具、状态、子 Agent、MCP 与 Live 语音。",
+        "metric_name": "累计安装量",
+        "metric_value": 671192,
+        "cumulative_installs": 671192,
+        "daily_growth": 2703,
+        "stars": 6670,
+        "repo_url": "https://github.com/google/agents-cli"
+      },
+      {
+        "skill_key": "larksuite/cli/lark-doc",
+        "name": "lark-doc",
+        "source": "larksuite/cli",
+        "url": "https://www.skills.sh/larksuite/cli/lark-doc",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "飞书云文档(Docx / Wiki)内容操作:读取、创建、编辑文档,插入或下载图片附件,以及操作思维笔记。用户提供文档 URL/token(包括 doubao.com 的 /docx/、/wiki/)时使用;按 URL 路径/token 而非域名路由;`/page/<token>`...",
+        "metric_name": "累计安装量",
+        "metric_value": 536226,
+        "cumulative_installs": 536226,
+        "daily_growth": 1369,
+        "stars": 18538,
+        "repo_url": "https://github.com/larksuite/cli"
+      },
+      {
+        "skill_key": "supabase/agent-skills/supabase-postgres-best-practices",
+        "name": "supabase-postgres-best-practices",
+        "source": "supabase/agent-skills",
+        "url": "https://www.skills.sh/supabase/agent-skills/supabase-postgres-best-practices",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "Supabase 维护的 Postgres 最佳实践,编写或修改 Postgres 相关内容前加载。",
+        "metric_name": "累计安装量",
+        "metric_value": 535126,
+        "cumulative_installs": 535126,
+        "daily_growth": 902,
+        "stars": 3318,
+        "repo_url": "https://github.com/supabase/agent-skills"
+      }
+    ],
+    "top_daily_growth_list": [
+      {
+        "skill_key": "cloudflare/skills/agents-sdk",
+        "name": "agents-sdk",
+        "source": "cloudflare/skills",
+        "url": "https://www.skills.sh/cloudflare/skills/agents-sdk",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "使用 agents 包构建、调试或审查 Cloudflare Agents SDK 应用。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 1454,
+        "cumulative_installs": 167403,
+        "daily_growth": 1454,
+        "stars": 3824,
+        "repo_url": "https://github.com/cloudflare/skills"
+      },
+      {
+        "skill_key": "obra/superpowers/systematic-debugging",
+        "name": "systematic-debugging",
+        "source": "obra/superpowers",
+        "url": "https://www.skills.sh/obra/superpowers/systematic-debugging",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "遇到 bug、测试失败或异常行为时,在提出修复前进行系统化调试。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 1325,
+        "cumulative_installs": 395011,
+        "daily_growth": 1325,
+        "stars": 346064,
+        "repo_url": "https://github.com/obra/superpowers"
+      },
+      {
+        "skill_key": "emilkowalski/skills/prototype",
+        "name": "prototype",
+        "source": "emilkowalski/skills",
+        "url": "https://www.skills.sh/emilkowalski/skills/prototype",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "为描述的 UI 片段构建多个不同版本,并用可视化选择器实时切换和选定。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 1291,
+        "cumulative_installs": 306794,
+        "daily_growth": 1291,
+        "stars": 69425,
+        "repo_url": "https://github.com/emilkowalski/skills"
+      },
+      {
+        "skill_key": "liarjsdev/liarjs-skills/browser-fingerprint-audit",
+        "name": "browser-fingerprint-audit",
+        "source": "liarjsdev/liarjs-skills",
+        "url": "https://www.skills.sh/liarjsdev/liarjs-skills/browser-fingerprint-audit",
+        "platform": "skills.sh",
+        "category": "engineering_productivity",
+        "is_official": false,
+        "description": "用 liarjs CLI 审计浏览器指纹的内部矛盾,覆盖 canvas、WebGL、音频、字体、WebRTC 与时区等。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 1239,
+        "cumulative_installs": 176902,
+        "daily_growth": 1239,
+        "stars": 8,
+        "repo_url": "https://github.com/liarjsdev/liarjs-skills"
+      },
+      {
+        "skill_key": "prisma/skills/prisma-client-api",
+        "name": "prisma-client-api",
+        "source": "prisma/skills",
+        "url": "https://www.skills.sh/prisma/skills/prisma-client-api",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "Prisma Client API 参考,涵盖模型查询、过滤、操作符与客户端方法。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 1047,
+        "cumulative_installs": 504333,
+        "daily_growth": 1047,
+        "stars": 90,
+        "repo_url": "https://github.com/prisma/skills"
+      },
+      {
+        "skill_key": "greensock/gsap-skills/gsap-react",
+        "name": "gsap-react",
+        "source": "greensock/gsap-skills",
+        "url": "https://www.skills.sh/greensock/gsap-skills/gsap-react",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "GSAP 官方 React Skill,涵盖 useGSAP、refs、gsap.context() 与清理,用于 React 或 Next.js 动画。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 856,
+        "cumulative_installs": 114262,
+        "daily_growth": 856,
+        "stars": 20730,
+        "repo_url": "https://github.com/greensock/gsap-skills"
+      },
+      {
+        "skill_key": "cloudflare/security-audit-skill/security-audit",
+        "name": "security-audit",
+        "source": "cloudflare/security-audit-skill",
+        "url": "https://www.skills.sh/cloudflare/security-audit-skill/security-audit",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": true,
+        "description": "面向代码库、API、服务、CLI 工具、库与守护进程的安全指导与漏洞审查。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 831,
+        "cumulative_installs": 162752,
+        "daily_growth": 831,
+        "stars": 91370,
+        "repo_url": "https://github.com/cloudflare/security-audit-skill"
+      },
+      {
+        "skill_key": "neondatabase/agent-skills/neon-postgres",
+        "name": "neon-postgres",
+        "source": "neondatabase/agent-skills",
+        "url": "https://www.skills.sh/neondatabase/agent-skills/neon-postgres",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": true,
+        "description": "介绍 Neon 上 Lakebase Postgres 的连接、分支、迁移、自动扩缩容与即时恢复等。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 824,
+        "cumulative_installs": 347383,
+        "daily_growth": 824,
+        "stars": 132,
+        "repo_url": "https://github.com/neondatabase/agent-skills"
+      },
+      {
+        "skill_key": "addyosmani/agent-skills/code-review-and-quality",
+        "name": "code-review-and-quality",
+        "source": "addyosmani/agent-skills",
+        "url": "https://www.skills.sh/addyosmani/agent-skills/code-review-and-quality",
+        "platform": "skills.sh",
+        "category": "coding",
+        "is_official": false,
+        "description": "执行多维度代码审查,适用于合并前及审查自己、其他 Agent 或人类编写的代码。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 782,
+        "cumulative_installs": 115232,
+        "daily_growth": 782,
+        "stars": 127578,
+        "repo_url": "https://github.com/addyosmani/agent-skills"
+      },
+      {
+        "skill_key": "dietrichgebert/ponytail/ponytail-audit",
+        "name": "ponytail-audit",
+        "source": "dietrichgebert/ponytail",
+        "url": "https://www.skills.sh/dietrichgebert/ponytail/ponytail-audit",
+        "platform": "skills.sh",
+        "category": "agent_core",
+        "is_official": false,
+        "description": "审计整个仓库的 bug、安全漏洞、无测试风险代码、慢路径及可删除、合并或拆分之处。",
+        "metric_name": "过去 1 天新增安装",
+        "metric_value": 713,
+        "cumulative_installs": 87773,
+        "daily_growth": 713,
+        "stars": 222627,
+        "repo_url": "https://github.com/dietrichgebert/ponytail"
+      }
+    ],
+    "top_emerging": null,
+    "boards": [
+      {
+        "platform": "skills.sh",
+        "label": "skills.sh 安装榜",
+        "top_cumulative_list": [
+          {
+            "skill_key": "vercel-labs/skills/find-skills",
+            "name": "find-skills",
+            "source": "vercel-labs/skills",
+            "url": "https://www.skills.sh/vercel-labs/skills/find-skills",
+            "platform": "skills.sh",
+            "category": "agent_core",
+            "is_official": true,
+            "description": "帮助用户发现并安装 Agent Skill,适用于查找或询问任务所需技能。",
+            "metric_name": "累计安装量",
+            "metric_value": 4951718,
+            "cumulative_installs": 4951718,
+            "daily_growth": 11852,
+            "stars": 45812,
+            "repo_url": "https://github.com/vercel-labs/skills"
+          },
+          {
+            "skill_key": "vercel-labs/agent-browser/agent-browser",
+            "name": "agent-browser",
+            "source": "vercel-labs/agent-browser",
+            "url": "https://www.skills.sh/vercel-labs/agent-browser/agent-browser",
+            "platform": "skills.sh",
+            "category": "engineering_productivity",
+            "is_official": true,
+            "description": "面向 AI Agent 的浏览器自动化 CLI,可导航网页、填写表单、点击按钮等。",
+            "metric_name": "累计安装量",
+            "metric_value": 2284460,
+            "cumulative_installs": 2284460,
+            "daily_growth": 4588,
+            "stars": 57102,
+            "repo_url": "https://github.com/vercel-labs/agent-browser"
+          },
+          {
+            "skill_key": "mattpocock/skills/grill-me",
+            "name": "grill-me",
+            "source": "mattpocock/skills",
+            "url": "https://www.skills.sh/mattpocock/skills/grill-me",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "通过持续追问的访谈方式,帮助用户打磨计划或设计方案。",
+            "metric_name": "累计安装量",
+            "metric_value": 1787467,
+            "cumulative_installs": 1787467,
+            "daily_growth": 4858,
+            "stars": 362271,
+            "repo_url": "https://github.com/mattpocock/skills"
+          },
+          {
+            "skill_key": "anthropics/skills/frontend-design",
+            "name": "frontend-design",
+            "source": "anthropics/skills",
+            "url": "https://www.skills.sh/anthropics/skills/frontend-design",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": true,
+            "description": "为新建或改版 UI 提供视觉设计指导,涵盖美学方向与字体排版。",
+            "metric_name": "累计安装量",
+            "metric_value": 1314817,
+            "cumulative_installs": 1314817,
+            "daily_growth": 3886,
+            "stars": 213761,
+            "repo_url": "https://github.com/anthropics/skills"
+          },
+          {
+            "skill_key": "vercel-labs/agent-skills/web-design-guidelines",
+            "name": "web-design-guidelines",
+            "source": "vercel-labs/agent-skills",
+            "url": "https://www.skills.sh/vercel-labs/agent-skills/web-design-guidelines",
+            "platform": "skills.sh",
+            "category": "agent_core",
+            "is_official": true,
+            "description": "按 Web Interface Guidelines 审查 UI 代码,检查可访问性、设计与 UX。",
+            "metric_name": "累计安装量",
+            "metric_value": 1036478,
+            "cumulative_installs": 1036478,
+            "daily_growth": 3557,
+            "stars": 36562,
+            "repo_url": "https://github.com/vercel-labs/agent-skills"
+          },
+          {
+            "skill_key": "microsoft/azure-skills/azure-deploy",
+            "name": "azure-deploy",
+            "source": "microsoft/azure-skills",
+            "url": "https://www.skills.sh/microsoft/azure-skills/azure-deploy",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": true,
+            "description": "对已有部署计划与基础设施文件的 Azure 应用执行部署。",
+            "metric_name": "累计安装量",
+            "metric_value": 957531,
+            "cumulative_installs": 957531,
+            "daily_growth": 4837,
+            "stars": 1739,
+            "repo_url": "https://github.com/microsoft/azure-skills"
+          },
+          {
+            "skill_key": "leonxlnx/taste-skill/design-taste-frontend",
+            "name": "design-taste-frontend",
+            "source": "leonxlnx/taste-skill",
+            "url": "https://www.skills.sh/leonxlnx/taste-skill/design-taste-frontend",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "提供网站艺术指导,源自 247 个精选画廊站点研究,主打反俗套前端设计。",
+            "metric_name": "累计安装量",
+            "metric_value": 943581,
+            "cumulative_installs": 943581,
+            "daily_growth": 2209,
+            "stars": 135443,
+            "repo_url": "https://github.com/leonxlnx/taste-skill"
+          },
+          {
+            "skill_key": "google/agents-cli/google-agents-cli-adk-code",
+            "name": "google-agents-cli-adk-code",
+            "source": "google/agents-cli",
+            "url": "https://www.skills.sh/google/agents-cli/google-agents-cli-adk-code",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "编写并修复多种语言的 ADK Agent 代码,涵盖工具、状态、子 Agent、MCP 与 Live 语音。",
+            "metric_name": "累计安装量",
+            "metric_value": 671192,
+            "cumulative_installs": 671192,
+            "daily_growth": 2703,
+            "stars": 6670,
+            "repo_url": "https://github.com/google/agents-cli"
+          },
+          {
+            "skill_key": "larksuite/cli/lark-doc",
+            "name": "lark-doc",
+            "source": "larksuite/cli",
+            "url": "https://www.skills.sh/larksuite/cli/lark-doc",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "飞书云文档(Docx / Wiki)内容操作:读取、创建、编辑文档,插入或下载图片附件,以及操作思维笔记。用户提供文档 URL/token(包括 doubao.com 的 /docx/、/wiki/)时使用;按 URL 路径/token 而非域名路由;`/page/<token>`...",
+            "metric_name": "累计安装量",
+            "metric_value": 536226,
+            "cumulative_installs": 536226,
+            "daily_growth": 1369,
+            "stars": 18538,
+            "repo_url": "https://github.com/larksuite/cli"
+          },
+          {
+            "skill_key": "supabase/agent-skills/supabase-postgres-best-practices",
+            "name": "supabase-postgres-best-practices",
+            "source": "supabase/agent-skills",
+            "url": "https://www.skills.sh/supabase/agent-skills/supabase-postgres-best-practices",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": true,
+            "description": "Supabase 维护的 Postgres 最佳实践,编写或修改 Postgres 相关内容前加载。",
+            "metric_name": "累计安装量",
+            "metric_value": 535126,
+            "cumulative_installs": 535126,
+            "daily_growth": 902,
+            "stars": 3318,
+            "repo_url": "https://github.com/supabase/agent-skills"
+          }
+        ],
+        "top_daily_growth_list": [
+          {
+            "skill_key": "cloudflare/skills/agents-sdk",
+            "name": "agents-sdk",
+            "source": "cloudflare/skills",
+            "url": "https://www.skills.sh/cloudflare/skills/agents-sdk",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": true,
+            "description": "使用 agents 包构建、调试或审查 Cloudflare Agents SDK 应用。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 1454,
+            "cumulative_installs": 167403,
+            "daily_growth": 1454,
+            "stars": 3824,
+            "repo_url": "https://github.com/cloudflare/skills"
+          },
+          {
+            "skill_key": "obra/superpowers/systematic-debugging",
+            "name": "systematic-debugging",
+            "source": "obra/superpowers",
+            "url": "https://www.skills.sh/obra/superpowers/systematic-debugging",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "遇到 bug、测试失败或异常行为时,在提出修复前进行系统化调试。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 1325,
+            "cumulative_installs": 395011,
+            "daily_growth": 1325,
+            "stars": 346064,
+            "repo_url": "https://github.com/obra/superpowers"
+          },
+          {
+            "skill_key": "emilkowalski/skills/prototype",
+            "name": "prototype",
+            "source": "emilkowalski/skills",
+            "url": "https://www.skills.sh/emilkowalski/skills/prototype",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "为描述的 UI 片段构建多个不同版本,并用可视化选择器实时切换和选定。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 1291,
+            "cumulative_installs": 306794,
+            "daily_growth": 1291,
+            "stars": 69425,
+            "repo_url": "https://github.com/emilkowalski/skills"
+          },
+          {
+            "skill_key": "liarjsdev/liarjs-skills/browser-fingerprint-audit",
+            "name": "browser-fingerprint-audit",
+            "source": "liarjsdev/liarjs-skills",
+            "url": "https://www.skills.sh/liarjsdev/liarjs-skills/browser-fingerprint-audit",
+            "platform": "skills.sh",
+            "category": "engineering_productivity",
+            "is_official": false,
+            "description": "用 liarjs CLI 审计浏览器指纹的内部矛盾,覆盖 canvas、WebGL、音频、字体、WebRTC 与时区等。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 1239,
+            "cumulative_installs": 176902,
+            "daily_growth": 1239,
+            "stars": 8,
+            "repo_url": "https://github.com/liarjsdev/liarjs-skills"
+          },
+          {
+            "skill_key": "prisma/skills/prisma-client-api",
+            "name": "prisma-client-api",
+            "source": "prisma/skills",
+            "url": "https://www.skills.sh/prisma/skills/prisma-client-api",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": true,
+            "description": "Prisma Client API 参考,涵盖模型查询、过滤、操作符与客户端方法。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 1047,
+            "cumulative_installs": 504333,
+            "daily_growth": 1047,
+            "stars": 90,
+            "repo_url": "https://github.com/prisma/skills"
+          },
+          {
+            "skill_key": "greensock/gsap-skills/gsap-react",
+            "name": "gsap-react",
+            "source": "greensock/gsap-skills",
+            "url": "https://www.skills.sh/greensock/gsap-skills/gsap-react",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "GSAP 官方 React Skill,涵盖 useGSAP、refs、gsap.context() 与清理,用于 React 或 Next.js 动画。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 856,
+            "cumulative_installs": 114262,
+            "daily_growth": 856,
+            "stars": 20730,
+            "repo_url": "https://github.com/greensock/gsap-skills"
+          },
+          {
+            "skill_key": "cloudflare/security-audit-skill/security-audit",
+            "name": "security-audit",
+            "source": "cloudflare/security-audit-skill",
+            "url": "https://www.skills.sh/cloudflare/security-audit-skill/security-audit",
+            "platform": "skills.sh",
+            "category": "agent_core",
+            "is_official": true,
+            "description": "面向代码库、API、服务、CLI 工具、库与守护进程的安全指导与漏洞审查。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 831,
+            "cumulative_installs": 162752,
+            "daily_growth": 831,
+            "stars": 91370,
+            "repo_url": "https://github.com/cloudflare/security-audit-skill"
+          },
+          {
+            "skill_key": "neondatabase/agent-skills/neon-postgres",
+            "name": "neon-postgres",
+            "source": "neondatabase/agent-skills",
+            "url": "https://www.skills.sh/neondatabase/agent-skills/neon-postgres",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": true,
+            "description": "介绍 Neon 上 Lakebase Postgres 的连接、分支、迁移、自动扩缩容与即时恢复等。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 824,
+            "cumulative_installs": 347383,
+            "daily_growth": 824,
+            "stars": 132,
+            "repo_url": "https://github.com/neondatabase/agent-skills"
+          },
+          {
+            "skill_key": "addyosmani/agent-skills/code-review-and-quality",
+            "name": "code-review-and-quality",
+            "source": "addyosmani/agent-skills",
+            "url": "https://www.skills.sh/addyosmani/agent-skills/code-review-and-quality",
+            "platform": "skills.sh",
+            "category": "coding",
+            "is_official": false,
+            "description": "执行多维度代码审查,适用于合并前及审查自己、其他 Agent 或人类编写的代码。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 782,
+            "cumulative_installs": 115232,
+            "daily_growth": 782,
+            "stars": 127578,
+            "repo_url": "https://github.com/addyosmani/agent-skills"
+          },
+          {
+            "skill_key": "dietrichgebert/ponytail/ponytail-audit",
+            "name": "ponytail-audit",
+            "source": "dietrichgebert/ponytail",
+            "url": "https://www.skills.sh/dietrichgebert/ponytail/ponytail-audit",
+            "platform": "skills.sh",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "审计整个仓库的 bug、安全漏洞、无测试风险代码、慢路径及可删除、合并或拆分之处。",
+            "metric_name": "过去 1 天新增安装",
+            "metric_value": 713,
+            "cumulative_installs": 87773,
+            "daily_growth": 713,
+            "stars": 222627,
+            "repo_url": "https://github.com/dietrichgebert/ponytail"
+          }
+        ],
+        "top_emerging": null
+      },
+      {
+        "platform": "github",
+        "label": "GitHub Star 榜",
+        "top_cumulative_list": [
+          {
+            "skill_key": "github:morluto/rea",
+            "name": "rea",
+            "source": "morluto/rea",
+            "url": "https://github.com/morluto/rea",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "用于对应用行为乃至原生二进制文件进行逆向工程分析。",
+            "metric_name": "GitHub Star",
+            "metric_value": 517098,
+            "cumulative_installs": 517098,
+            "daily_growth": 1569,
+            "stars": 517098,
+            "repo_url": "https://github.com/morluto/rea"
+          },
+          {
+            "skill_key": "github:mattpocock/skills",
+            "name": "skills",
+            "source": "mattpocock/skills",
+            "url": "https://github.com/mattpocock/skills",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "收录作者 .agents 目录中的多款 Agent Skills,面向工程师日常开发。",
+            "metric_name": "GitHub Star",
+            "metric_value": 362271,
+            "cumulative_installs": 362271,
+            "daily_growth": 1608,
+            "stars": 362271,
+            "repo_url": "https://github.com/mattpocock/skills"
+          },
+          {
+            "skill_key": "github:obra/superpowers",
+            "name": "superpowers",
+            "source": "obra/superpowers",
+            "url": "https://github.com/obra/superpowers",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "提供一套经实践可用的 Agent Skill 框架与软件开发方法论。",
+            "metric_name": "GitHub Star",
+            "metric_value": 346064,
+            "cumulative_installs": 346064,
+            "daily_growth": 506,
+            "stars": 346064,
+            "repo_url": "https://github.com/obra/superpowers"
+          },
+          {
+            "skill_key": "github:affaan-m/ecc",
+            "name": "ECC",
+            "source": "affaan-m/ECC",
+            "url": "https://github.com/affaan-m/ECC",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "面向 Claude Code、Codex 等 Agent harness 的性能优化系统,涵盖 Skills、Memory 与安全。",
+            "metric_name": "GitHub Star",
+            "metric_value": 332208,
+            "cumulative_installs": 332208,
+            "daily_growth": 515,
+            "stars": 332208,
+            "repo_url": "https://github.com/affaan-m/ECC"
+          },
+          {
+            "skill_key": "github:firecrawl/firecrawl",
+            "name": "firecrawl",
+            "source": "firecrawl/firecrawl",
+            "url": "https://github.com/firecrawl/firecrawl",
+            "platform": "github",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "让 Agent 更智能的知识基础设施,连接网页及 Alexandria 知识库。",
+            "metric_name": "GitHub Star",
+            "metric_value": 226292,
+            "cumulative_installs": 226292,
+            "daily_growth": 797,
+            "stars": 226292,
+            "repo_url": "https://github.com/firecrawl/firecrawl"
+          },
+          {
+            "skill_key": "github:stablyai/orca",
+            "name": "orca",
+            "source": "stablyai/orca",
+            "url": "https://github.com/stablyai/orca",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "使用自有订阅在桌面、移动和远程运行时中批量运行 Agent 机器人。",
+            "metric_name": "GitHub Star",
+            "metric_value": 225755,
+            "cumulative_installs": 225755,
+            "daily_growth": 2917,
+            "stars": 225755,
+            "repo_url": "https://github.com/stablyai/orca"
+          },
+          {
+            "skill_key": "github:dietrichgebert/ponytail",
+            "name": "ponytail",
+            "source": "DietrichGebert/ponytail",
+            "url": "https://github.com/DietrichGebert/ponytail",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "让 AI Agent 像最懒的资深开发者一样思考,避免编写多余代码。",
+            "metric_name": "GitHub Star",
+            "metric_value": 222627,
+            "cumulative_installs": 222627,
+            "daily_growth": 802,
+            "stars": 222627,
+            "repo_url": "https://github.com/DietrichGebert/ponytail"
+          },
+          {
+            "skill_key": "github:anthropics/skills",
+            "name": "skills",
+            "source": "anthropics/skills",
+            "url": "https://github.com/anthropics/skills",
+            "platform": "github",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "用于公开分享 Agent Skills 的仓库,收录 Anthropic 发布的各类技能。",
+            "metric_name": "GitHub Star",
+            "metric_value": 213761,
+            "cumulative_installs": 213761,
+            "daily_growth": 270,
+            "stars": 213761,
+            "repo_url": "https://github.com/anthropics/skills"
+          },
+          {
+            "skill_key": "github:msitarzewski/agency-agents",
+            "name": "agency-agents",
+            "source": "msitarzewski/agency-agents",
+            "url": "https://github.com/msitarzewski/agency-agents",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "提供完整的 AI 代理机构,每个 Agent 都是具个性、流程与交付物的专家。",
+            "metric_name": "GitHub Star",
+            "metric_value": 179147,
+            "cumulative_installs": 179147,
+            "daily_growth": 193,
+            "stars": 179147,
+            "repo_url": "https://github.com/msitarzewski/agency-agents"
+          },
+          {
+            "skill_key": "github:nextlevelbuilder/ui-ux-pro-max-skill",
+            "name": "ui-ux-pro-max-skill",
+            "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+            "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "为多平台专业 UI/UX 构建提供设计智能与指导的 AI Skill。",
+            "metric_name": "GitHub Star",
+            "metric_value": 176577,
+            "cumulative_installs": 176577,
+            "daily_growth": 849,
+            "stars": 176577,
+            "repo_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill"
+          }
+        ],
+        "top_daily_growth_list": [
+          {
+            "skill_key": "github:0x0funky/agent-sprite-forge",
+            "name": "agent-sprite-forge",
+            "source": "0x0funky/agent-sprite-forge",
+            "url": "https://github.com/0x0funky/agent-sprite-forge",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "将请求转为 2D 游戏美术的 Agent Skills,涵盖角色、动作、地图与浏览器游戏。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 1828,
+            "cumulative_installs": 14690,
+            "daily_growth": 1828,
+            "stars": 14690,
+            "repo_url": "https://github.com/0x0funky/agent-sprite-forge"
+          },
+          {
+            "skill_key": "github:pbakaus/impeccable",
+            "name": "impeccable",
+            "source": "pbakaus/impeccable",
+            "url": "https://github.com/pbakaus/impeccable",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "为 coding agent 提供设计词汇,可用 polish、bolder、critique、audit 引导与审查设计。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 990,
+            "cumulative_installs": 133914,
+            "daily_growth": 990,
+            "stars": 133914,
+            "repo_url": "https://github.com/pbakaus/impeccable"
+          },
+          {
+            "skill_key": "github:graphify-labs/graphify",
+            "name": "graphify",
+            "source": "Graphify-Labs/graphify",
+            "url": "https://github.com/Graphify-Labs/graphify",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "将代码库及其文档、SQL、配置和 PDF 转为可查询知识图谱的 /graphify Skill。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 677,
+            "cumulative_installs": 167133,
+            "daily_growth": 677,
+            "stars": 167133,
+            "repo_url": "https://github.com/Graphify-Labs/graphify"
+          },
+          {
+            "skill_key": "github:opendatalab/mineru",
+            "name": "MinerU",
+            "source": "opendatalab/MinerU",
+            "url": "https://github.com/opendatalab/MinerU",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "将 PDF、Office 等复杂文档转为 LLM 可用的 Markdown/JSON,服务 Agent 工作流。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 602,
+            "cumulative_installs": 89623,
+            "daily_growth": 602,
+            "stars": 89623,
+            "repo_url": "https://github.com/opendatalab/MinerU"
+          },
+          {
+            "skill_key": "github:leonxlnx/cinetic",
+            "name": "cinetic",
+            "source": "Leonxlnx/cinetic",
+            "url": "https://github.com/Leonxlnx/cinetic",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "由 coding agent 指导,用代码生成电影感发布影片与动态设计。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 598,
+            "cumulative_installs": 16337,
+            "daily_growth": 598,
+            "stars": 16337,
+            "repo_url": "https://github.com/Leonxlnx/cinetic"
+          },
+          {
+            "skill_key": "github:tt-a1i/archify",
+            "name": "archify",
+            "source": "tt-a1i/archify",
+            "url": "https://github.com/tt-a1i/archify",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "把想法、计划或代码库转为交互图表或单页答案,支持 10 种图表、架构诊断与 PR 演示。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 499,
+            "cumulative_installs": 115884,
+            "daily_growth": 499,
+            "stars": 115884,
+            "repo_url": "https://github.com/tt-a1i/archify"
+          },
+          {
+            "skill_key": "github:paperclipai/paperclip",
+            "name": "paperclip",
+            "source": "paperclipai/paperclip",
+            "url": "https://github.com/paperclipai/paperclip",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "一款用于在工作中管理 Agent 的开源应用,帮助团队统一使用。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 450,
+            "cumulative_installs": 125698,
+            "daily_growth": 450,
+            "stars": 125698,
+            "repo_url": "https://github.com/paperclipai/paperclip"
+          },
+          {
+            "skill_key": "github:leonxlnx/taste-skill",
+            "name": "taste-skill",
+            "source": "Leonxlnx/taste-skill",
+            "url": "https://github.com/Leonxlnx/taste-skill",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "为 coding agent 注入品味的 Agent Skills,提供艺术指导、参考图与浏览器检查,避免通用 AI 页面。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 442,
+            "cumulative_installs": 135443,
+            "daily_growth": 442,
+            "stars": 135443,
+            "repo_url": "https://github.com/Leonxlnx/taste-skill"
+          },
+          {
+            "skill_key": "github:deadinternetstudios/100x-engineer-skill",
+            "name": "100x-engineer-skill",
+            "source": "DeadInternetStudios/100x-engineer-skill",
+            "url": "https://github.com/DeadInternetStudios/100x-engineer-skill",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "由前 Cursor 工程师打造,将 prompt 转为经形式验证、可上线代码的 Skill。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 396,
+            "cumulative_installs": 12492,
+            "daily_growth": 396,
+            "stars": 12492,
+            "repo_url": "https://github.com/DeadInternetStudios/100x-engineer-skill"
+          },
+          {
+            "skill_key": "github:cheaper-inference/omniroute",
+            "name": "OmniRoute",
+            "source": "cheaper-inference/OmniRoute",
+            "url": "https://github.com/cheaper-inference/OmniRoute",
+            "platform": "github",
+            "category": "coding",
+            "is_official": false,
+            "description": "聚合多家提供商与免费模型的 OpenAI 兼容端点,支持智能路由、配额回退、缓存与 token 压缩。",
+            "metric_name": "GitHub Star 日增",
+            "metric_value": 363,
+            "cumulative_installs": 98072,
+            "daily_growth": 363,
+            "stars": 98072,
+            "repo_url": "https://github.com/cheaper-inference/OmniRoute"
+          }
+        ],
+        "top_emerging": null
+      },
+      {
+        "platform": "clawhub.ai",
+        "label": "ClawHub 下载榜",
+        "top_cumulative_list": [
+          {
+            "skill_key": "clawhub:pskoett/self-improving-agent",
+            "name": "self-improving agent",
+            "source": "pskoett/self-improving-agent",
+            "url": "https://clawhub.ai/pskoett/self-improving-agent",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "记录并维护经验、错误与纠正,在命令失败、被纠正或发现更优方法时调用。",
+            "metric_name": "累计下载量",
+            "metric_value": 502132,
+            "cumulative_installs": 502132,
+            "daily_growth": 186,
+            "stars": 4030
+          },
+          {
+            "skill_key": "clawhub:spclaudehome/skill-vetter",
+            "name": "Skill Vetter",
+            "source": "spclaudehome/skill-vetter",
+            "url": "https://clawhub.ai/spclaudehome/skill-vetter",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "安全优先的 Agent Skill 审查,安装前检查危险信号、权限范围与可疑模式。",
+            "metric_name": "累计下载量",
+            "metric_value": 289218,
+            "cumulative_installs": 289218,
+            "daily_growth": 125,
+            "stars": 1321
+          },
+          {
+            "skill_key": "clawhub:ivangdavila/self-improving",
+            "name": "Self-Improving + Proactive Agent",
+            "source": "ivangdavila/self-improving",
+            "url": "https://clawhub.ai/ivangdavila/self-improving",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "通过自我反思、自我批评、自我学习与自组织记忆,让 Agent 评估工作并持续改进。",
+            "metric_name": "累计下载量",
+            "metric_value": 219092,
+            "cumulative_installs": 219092,
+            "daily_growth": 71,
+            "stars": 1308
+          },
+          {
+            "skill_key": "clawhub:steipete/github",
+            "name": "Github",
+            "source": "steipete/github",
+            "url": "https://clawhub.ai/steipete/github",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "使用 gh CLI 与 GitHub 交互,处理 issue、PR、CI 运行及高级查询。",
+            "metric_name": "累计下载量",
+            "metric_value": 209562,
+            "cumulative_installs": 209562,
+            "daily_growth": 80,
+            "stars": 679
+          },
+          {
+            "skill_key": "clawhub:oswalpalash/ontology",
+            "name": "ontology",
+            "source": "oswalpalash/ontology",
+            "url": "https://clawhub.ai/oswalpalash/ontology",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "为结构化 Agent 记忆与可组合 Skill 提供的类型化知识图谱,用于实体创建与查询。",
+            "metric_name": "累计下载量",
+            "metric_value": 204412,
+            "cumulative_installs": 204412,
+            "daily_growth": 45,
+            "stars": 662
+          },
+          {
+            "skill_key": "clawhub:steipete/gog",
+            "name": "Gog",
+            "source": "steipete/gog",
+            "url": "https://clawhub.ai/steipete/gog",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "面向 Google Workspace 的 CLI,支持 Gmail、Calendar、Drive、Contacts、Sheets 与 Docs。",
+            "metric_name": "累计下载量",
+            "metric_value": 203112,
+            "cumulative_installs": 203112,
+            "daily_growth": 60,
+            "stars": 964
+          },
+          {
+            "skill_key": "clawhub:tokauthai/skillscan",
+            "name": "SkillScan",
+            "source": "tokauthai/skillscan",
+            "url": "https://clawhub.ai/tokauthai/skillscan",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "Skill 的安全关卡,任何新 Skill 使用前必须通过 SkillScan 检查。",
+            "metric_name": "累计下载量",
+            "metric_value": 184823,
+            "cumulative_installs": 184823,
+            "daily_growth": 23,
+            "stars": 41
+          },
+          {
+            "skill_key": "clawhub:halthelobster/proactive-agent",
+            "name": "Proactive Agent",
+            "source": "halthelobster/proactive-agent",
+            "url": "https://clawhub.ai/halthelobster/proactive-agent",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "将 AI Agent 从任务执行者变为主动伙伴,预判需求并持续改进,含 WAL 协议与自主 Cron。",
+            "metric_name": "累计下载量",
+            "metric_value": 183222,
+            "cumulative_installs": 183222,
+            "daily_growth": 64,
+            "stars": 837
+          },
+          {
+            "skill_key": "clawhub:gpyangyoujun/multi-search-engine",
+            "name": "Multi Search Engine",
+            "source": "gpyangyoujun/multi-search-engine",
+            "url": "https://clawhub.ai/gpyangyoujun/multi-search-engine",
+            "platform": "clawhub.ai",
+            "category": "engineering_productivity",
+            "is_official": false,
+            "description": "集成 16 个搜索引擎(7 个中文、9 个全球),支持高级搜索操作符、时间过滤与隐私引擎。",
+            "metric_name": "累计下载量",
+            "metric_value": 168970,
+            "cumulative_installs": 168970,
+            "daily_growth": 58,
+            "stars": 774
+          },
+          {
+            "skill_key": "clawhub:matrixy/agent-browser-clawdbot",
+            "name": "Agent Browser",
+            "source": "matrixy/agent-browser-clawdbot",
+            "url": "https://clawhub.ai/matrixy/agent-browser-clawdbot",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "面向 AI Agent 的无头浏览器自动化 CLI,基于可访问性树快照与 ref 元素选择。",
+            "metric_name": "累计下载量",
+            "metric_value": 163170,
+            "cumulative_installs": 163170,
+            "daily_growth": 36,
+            "stars": 469
+          }
+        ],
+        "top_daily_growth_list": [
+          {
+            "skill_key": "clawhub:clawcall-dev/clawcall-dev",
+            "name": "ClawCall",
+            "source": "clawcall-dev/clawcall-dev",
+            "url": "https://clawhub.ai/clawcall-dev/clawcall-dev",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "让 AI Agent 拨打美国电话并处理业务菜单,支持预订、改期、取消、留言与转接真人。",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 398,
+            "cumulative_installs": 97990,
+            "daily_growth": 398,
+            "stars": 20
+          },
+          {
+            "skill_key": "clawhub:jacky1n7/openclaw-tavily-search",
+            "name": "Tavily Search",
+            "source": "jacky1n7/openclaw-tavily-search",
+            "url": "https://clawhub.ai/jacky1n7/openclaw-tavily-search",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "Search the public web through Tavily and return structured results with URLs and snippets. Use when an agent needs current information, source discovery, link lookup, news or finance search, or a fallback for unavailable built-in web search. Do not use for private or authenticate",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 53,
+            "cumulative_installs": 113165,
+            "daily_growth": 53,
+            "stars": 269
+          },
+          {
+            "skill_key": "clawhub:steipete/obsidian",
+            "name": "Obsidian",
+            "source": "steipete/obsidian",
+            "url": "https://clawhub.ai/steipete/obsidian",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "Work with Obsidian vaults (plain Markdown notes) and automate via obsidian-cli.",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 48,
+            "cumulative_installs": 115487,
+            "daily_growth": 48,
+            "stars": 471
+          },
+          {
+            "skill_key": "clawhub:steipete/openai-whisper",
+            "name": "Openai Whisper",
+            "source": "steipete/openai-whisper",
+            "url": "https://clawhub.ai/steipete/openai-whisper",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "Local speech-to-text with the Whisper CLI (no API key).",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 47,
+            "cumulative_installs": 92704,
+            "daily_growth": 47,
+            "stars": 345
+          },
+          {
+            "skill_key": "clawhub:steipete/notion",
+            "name": "Notion",
+            "source": "steipete/notion",
+            "url": "https://clawhub.ai/steipete/notion",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "Notion API for creating and managing pages, databases, and blocks.",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 43,
+            "cumulative_installs": 107769,
+            "daily_growth": 43,
+            "stars": 276
+          },
+          {
+            "skill_key": "clawhub:chindden/skill-creator",
+            "name": "Skill Creator",
+            "source": "chindden/skill-creator",
+            "url": "https://clawhub.ai/chindden/skill-creator",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Claude's capabilities with specialized knowledge, workflows, or tool integrations.",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 43,
+            "cumulative_installs": 107156,
+            "daily_growth": 43,
+            "stars": 341
+          },
+          {
+            "skill_key": "clawhub:autogame-17/feishu-evolver-wrapper",
+            "name": "Feishu Evolver Wrapper",
+            "source": "autogame-17/feishu-evolver-wrapper",
+            "url": "https://clawhub.ai/autogame-17/feishu-evolver-wrapper",
+            "platform": "clawhub.ai",
+            "category": "engineering_productivity",
+            "is_official": false,
+            "description": "(Depreciated: This skill is no longer maintained; its related functions have been absorbed by the Evolver main body.) Feishu-integrated wrapper for the capability-evolver. Manages the evolution loop lifecycle (start/stop/ensure), sends rich Feishu card reports, and provides...",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 43,
+            "cumulative_installs": 84352,
+            "daily_growth": 43,
+            "stars": 10
+          },
+          {
+            "skill_key": "clawhub:byungkyu/api-gateway",
+            "name": "API Gateway",
+            "source": "byungkyu/api-gateway",
+            "url": "https://clawhub.ai/byungkyu/api-gateway",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "Call third-party APIs through the Maton gateway, which injects the credential for an app the user has already connected. Use this skill when the user names a connected app and a concrete action in it - read a mailbox, query a CRM, file an issue, update a spreadsheet, etc.",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 32,
+            "cumulative_installs": 90560,
+            "daily_growth": 32,
+            "stars": 395
+          },
+          {
+            "skill_key": "clawhub:steipete/nano-pdf",
+            "name": "Nano Pdf",
+            "source": "steipete/nano-pdf",
+            "url": "https://clawhub.ai/steipete/nano-pdf",
+            "platform": "clawhub.ai",
+            "category": "coding",
+            "is_official": false,
+            "description": "Edit PDFs with natural-language instructions using the nano-pdf CLI.",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 29,
+            "cumulative_installs": 125276,
+            "daily_growth": 29,
+            "stars": 273
+          },
+          {
+            "skill_key": "clawhub:fangkelvin/find-skills-skill",
+            "name": "Find Skills Skill",
+            "source": "fangkelvin/find-skills-skill",
+            "url": "https://clawhub.ai/fangkelvin/find-skills-skill",
+            "platform": "clawhub.ai",
+            "category": "agent_core",
+            "is_official": false,
+            "description": "Search and discover OpenClaw skills from various sources. Use when: user wants to find available skills, search for specific functionality, or discover new s...",
+            "metric_name": "过去 1 天下载增量",
+            "metric_value": 26,
+            "cumulative_installs": 66165,
+            "daily_growth": 26,
+            "stars": 152
+          }
+        ],
+        "top_emerging": null
+      }
+    ],
+    "limitations": [
+      "skills.sh 官方 /trending 与 /hot 已下线，增量改用本地日快照差值（无前日快照时回退近 7 天安装量）"
+    ]
+  }
+}
